@@ -1,0 +1,2776 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>记忆中心</title><style>
+*{box-sizing:border-box}
+body{margin:0;padding:18px 20px;min-height:100vh;
+color:var(--dsw-alias-label-primary,#e7ebf7);
+background:radial-gradient(1200px 600px at 82% -12%,rgba(124,157,255,.13),transparent 62%),
+radial-gradient(900px 520px at -8% 104%,rgba(168,120,255,.10),transparent 58%),
+var(--dsw-alias-bg-base,linear-gradient(165deg,#1b1d2f 0%,#171827 55%,#141522 100%))}
+body{font:13px/1.65 system-ui,-apple-system,'Segoe UI Variable Text','Segoe UI','Microsoft YaHei UI','PingFang SC',sans-serif}
+body{font-feature-settings:"tnum" 1;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+.cell b,.score{font-variant-numeric:tabular-nums}
+h1{font-size:15.5px;font-weight:600;margin:0 0 14px;letter-spacing:.03em;
+background:linear-gradient(92deg,#a8c0ff,#b9a3ff 70%);-webkit-background-clip:text;
+background-clip:text;color:transparent}
+.muted{color:var(--dsw-alias-label-secondary,#8b95ad);font-size:12px}
+#bgfix{position:fixed;inset:0;z-index:-1;pointer-events:none;background-size:cover;
+background-position:center;background-repeat:no-repeat;display:none}
+#bgfix.on{display:block}
+#bgfix::after{content:"";position:absolute;inset:0;
+background:linear-gradient(180deg,rgba(10,12,24,.72) 0%,rgba(10,12,24,.86) 100%)}
+body.hasskin{background-image:none!important}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:9px;margin-bottom:18px}
+.cell{background:var(--dsw-alias-bg-module-platform,rgba(255,255,255,.035));border:1px solid rgba(140,165,255,.14);border-radius:10px;
+padding:10px 12px;transition:background .15s,border-color .15s}
+.cell:hover{background:rgba(255,255,255,.06);border-color:rgba(140,165,255,.28)}
+.cell b{display:block;font-size:18px;font-weight:600;line-height:1.2;color:#dbe6ff}
+.cell span{font-size:11px;color:#8b95ad}
+.row{display:flex;gap:9px;margin-bottom:14px}
+input,select{background:var(--dsw-alias-bg-overlay,rgba(255,255,255,.045));border:1px solid rgba(255,255,255,.12);border-radius:8px;
+color:#e7ebf7;padding:8px 11px;font-size:13px;outline:none;transition:border-color .15s,box-shadow .15s}
+:root{color-scheme:dark}
+select{font-size:12.5px;letter-spacing:.01em;cursor:pointer}
+option{background:#20233a;color:#e7ebf7;padding:7px 9px;font-size:12.5px}
+option:checked{background:#2f4cbf;color:#fff}
+input:focus,select:focus{border-color:rgba(124,157,255,.55);box-shadow:0 0 0 3px rgba(124,157,255,.12)}
+button{background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.045));
+border:1px solid rgba(255,255,255,.16);border-radius:9px;color:#e4ebff;padding:8px 15px;
+font-size:12.5px;cursor:pointer;font-family:inherit;
+transition:transform .1s,box-shadow .18s,background .18s,border-color .18s;
+box-shadow:0 1px 2px rgba(0,0,0,.22)}
+button:hover{background:linear-gradient(180deg,rgba(124,157,255,.30),rgba(124,157,255,.16));
+border-color:rgba(140,170,255,.52);box-shadow:0 3px 14px rgba(76,110,245,.3)}
+button:active{transform:translateY(1px);box-shadow:0 1px 3px rgba(0,0,0,.3)}
+#tlbtn.on{background:rgba(79,110,245,.35);border-color:rgba(124,157,255,.75);color:#eaf1ff}
+#go,#edsave{background:linear-gradient(180deg,#6285ff,#4360dd);border-color:rgba(140,170,255,.7);
+color:#fff;box-shadow:0 2px 12px rgba(76,110,245,.35)}
+#go:hover,#edsave:hover{background:linear-gradient(180deg,#7a98ff,#5470ee);
+box-shadow:0 4px 18px rgba(76,110,245,.5)}
+.hit{border-bottom:1px solid rgba(255,255,255,.06);padding:11px 0}
+.hit .top{display:flex;gap:8px;align-items:baseline;margin-bottom:4px}
+.tag{background:rgba(124,157,255,.17);border-radius:4px;padding:1px 7px;font-size:11px;color:#a8c0ff}
+.score{font-size:11px;color:#6f7890;font-family:ui-monospace,monospace}
+.hit .body{color:var(--dsw-alias-label-secondary,#b9c3d8);font-size:12.5px;white-space:pre-wrap;word-break:break-word}
+/* v3 原文出处：可点开的「展开前后文」 + 展开后的上下文块 */
+.hit .more{margin-top:6px;font-size:11.5px;color:#6f9ce0;cursor:pointer;user-select:none;width:max-content}
+.hit .more:hover{color:#8fbaf5;text-decoration:underline}
+.convfull{margin:8px 0 10px;padding:8px 10px;border-left:2px solid #3f6ea8;background:rgba(255,255,255,.028);border-radius:4px}
+.convfull .cl{padding:5px 0;border-bottom:1px dashed rgba(255,255,255,.05);font-size:12px;color:#a8b3c6;white-space:pre-wrap;word-break:break-word}
+.convfull .cl:last-child{border-bottom:none}
+.convfull .cl.cur{background:rgba(111,156,224,.10);border-radius:3px;padding-left:4px}
+.convfull .cseq{color:#7d8aa3;font-size:11px;margin-right:6px;font-variant-numeric:tabular-nums}
+.convfull .cwho{color:#6f9ce0;font-size:11px;margin-right:6px}
+.convfull .ctm{color:#66718a;font-size:11px}
+.phead{display:flex;justify-content:space-between;align-items:center;margin:2px 0 6px}
+.phead b{font-size:13px;font-weight:600}
+.phead button{padding:4px 10px;font-size:11.5px}
+.phead button.on{background:#4c6ef5;border-color:#4c6ef5;color:#fff}
+.srow{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.srow label{font-size:11.5px;color:#8b95ad}
+.srow select{flex:1;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.12);border-radius:6px;
+color:#dfe6f8;padding:7px 9px;font-size:12px;outline:none;max-width:100%}
+.srow select:focus{border-color:rgba(124,157,255,.55)}
+/* 窗口选择：自定义下拉（原生 select 展开是系统白底，还会盖住下面整片） */
+.sel{position:relative;flex:1;min-width:0}
+.selbtn{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;
+background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.12);border-radius:6px;
+color:#dfe6f8;padding:7px 9px;font-size:12px;user-select:none}
+.selbtn:hover{border-color:rgba(124,157,255,.5)}
+.seltxt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.selar{opacity:.55;font-size:10px;flex:none}
+.sellist{display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:60;
+background:#141d33;border:1px solid rgba(124,157,255,.28);border-radius:6px;
+max-height:230px;overflow-y:auto;box-shadow:0 12px 30px rgba(0,0,0,.6)}
+.sellist.open{display:block}
+.selopt{padding:7px 10px;font-size:12px;color:#cfdcf2;cursor:pointer;
+overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.selopt:hover{background:rgba(124,157,255,.14)}
+.selopt.cur{color:#7cc0ff;background:rgba(124,157,255,.10)}
+.prule{color:#7e88a0;font-size:11px;margin:0 0 10px}
+.plabel{color:#8b95ad;font-size:11px;margin:10px 0 4px;letter-spacing:.04em}
+.pempty{color:#6f7890;font-size:11.5px;padding:2px 0 4px}
+.pitem{display:flex;align-items:center;gap:9px;padding:8px 10px;margin-bottom:3px;
+background:rgba(255,255,255,.03);border:1px solid rgba(140,165,255,.12);border-radius:7px;cursor:default;
+transition:background .12s,border-color .12s;user-select:none}
+.pitem:hover{background:rgba(255,255,255,.06);border-color:rgba(140,165,255,.26)}
+.pitem:active{transform:scale(.995)}
+.pitem.on{background:rgba(91,140,255,.16);border-color:rgba(124,157,255,.45)}
+.pitem .box{width:18px;height:18px;flex:none;border-radius:5px;border:1.5px solid rgba(255,255,255,.3);
+display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;line-height:1;
+cursor:pointer;transition:border-color .15s,background .15s}
+.pitem .box:hover{border-color:rgba(140,170,255,.75);background:rgba(124,157,255,.18)}
+.pitem.on .box{background:#2ea043;border-color:#3fb950;box-shadow:0 0 6px rgba(63,185,80,.4)}
+/* 锁按钮：每行都有，跟勾没勾无关 */
+.pitem .lockbtn{flex:none;padding:1px 7px;font-size:12px;border-radius:5px;line-height:1.5;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);color:#9aa4bb;cursor:pointer}
+.pitem .lockbtn.on{background:rgba(255,170,80,.22);border-color:rgba(255,190,120,.6);color:#ffc06b}
+.pitem .nm{flex:1;font-size:12.5px;color:var(--dsw-alias-label-primary,#c9d5ee)}
+/* 子项目缩进（2026-11-21：父子支持任意层级，三级起也要看得出层级）。
+   用 padding-left 而不是 margin-left：背景条和悬停高亮仍然是满宽，列表不会参差不齐。
+   行内的 `└` 跟着内容一起右移，所以每深一层就多缩一格。 */
+.pitem.child{padding-left:28px}
+.pitem.d2{padding-left:46px}
+.pitem.d3{padding-left:64px}
+.pitem.d4{padding-left:82px}
+.pitem.on .nm{color:#eaf0ff}
+.pitem .sz{font-size:11px;color:#6f7890;font-family:ui-monospace,monospace}
+.pitem .pin{font-size:10px;color:#a8c0ff;background:rgba(124,157,255,.2);border-radius:3px;padding:1px 5px}
+/* 🕒 回落倒计时：显示"还有几轮没提到它就会被摘掉"。
+   maxMiss 语义是"连续几轮不提就摘"，但代码判的是 m > maxMiss，
+   所以实际能扛 maxMiss+1 轮 —— 这里按真实剩余轮数显示。 */
+.pitem .cd{font-size:10px;color:#7e88a0;background:rgba(255,255,255,.055);border-radius:3px;
+padding:1px 5px;font-family:ui-monospace,monospace;white-space:nowrap;flex:none}
+/* 只剩 1 轮：变暖色提醒，快掉了 */
+.pitem .cd.warn{color:#ffc06b;background:rgba(255,170,80,.16)}
+/* 钉住的项目永远不回落 */
+.pitem .cd.on{color:#a8c0ff;background:rgba(124,157,255,.18)}
+/* 锁住排除：比「常驻」暗，表示这个项目被按住了、提到也不来 */
+.pitem .cd.off{color:#8b95ad;background:rgba(255,255,255,.07)}
+/* 「🔓 放开」：手动固定状态下才出现的小按钮 */
+.pitem .ubtn{flex:none;margin-left:6px;padding:1px 8px;font-size:11px;border-radius:5px;
+background:rgba(124,157,255,.18);border-color:rgba(124,157,255,.45);color:#c9d8ff}
+.pitem .ubtn:hover{background:rgba(124,157,255,.34);border-color:rgba(140,170,255,.75)}
+.pitem .editbtn{flex:none;margin-left:6px;padding:1px 9px;font-size:11px;border-radius:5px;
+opacity:.55;transition:opacity .15s,background .15s}
+.pitem:hover .editbtn{opacity:1}
+/* 🆕 2026-11-21：改名 / 删 —— 低频操作，但也要手能点到。
+   外观跟「改」一致（平时半透明、悬停才亮），删除单独给红色悬停，防手滑。 */
+.pitem .mbtn{flex:none;margin-left:6px;padding:1px 9px;font-size:11px;border-radius:5px;
+opacity:.55;transition:opacity .15s,background .15s}
+.pitem:hover .mbtn{opacity:1}
+.pitem .mbtn.danger:hover{background:#5a2530;border-color:#8b3a48;color:#ffc9c9}
+.sep{height:1px;background:rgba(255,255,255,.06);margin:16px 0 14px}
+.hit .acts{float:right;display:flex;gap:6px}
+/* 每条结果底下的元信息行：项目 · 时间 · 状态（2026-11-19 加） */
+.hit .hmeta{margin-top:5px;font-size:11px;color:#7d8aa3}
+.hit .arch{color:#e0b070}
+/* 已归档的条目整体压暗，一眼能和在役的区分开 */
+.hit.isarch{opacity:.62}
+.hit .acts button{padding:1px 8px;font-size:11px;border-radius:5px}
+.hit .acts button.danger:hover{background:#5a2530;border-color:#8b3a48;color:#ffc9c9}
+.ed{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:12px 14px;margin:10px 0 14px}
+.edh{font-size:12.5px;font-weight:600;margin-bottom:10px;color:#dfe6f8}
+.edrow{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.edrow label{font-size:11.5px;color:#8b95ad;min-width:34px}
+.edrow input[type=text],.edrow input:not([type]){flex:1;min-width:120px}
+.ed select{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.12);border-radius:6px;color:#dfe6f8;padding:6px 8px;font-size:12px}
+.ed textarea{width:100%;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.12);border-radius:6px;color:#dfe6f8;
+padding:8px 10px;font-size:12.5px;line-height:1.6;outline:none;font-family:inherit;resize:vertical}
+.ed textarea:focus,.ed input:focus{border-color:rgba(124,157,255,.55)}
+.ed #edsave{background:#4c6ef5;border-color:#3b5ee0;color:#fff}
+/* 破坏性操作的确认按钮（删项目等）：给红色，跟普通按钮一眼分开 */
+.ed button.danger{background:rgba(248,81,73,.18);border-color:rgba(248,81,73,.5);color:#ffc9c9}
+.ed button.danger:hover{background:rgba(248,81,73,.3);border-color:rgba(248,81,73,.75)}
+/* 时间 / 情境 / 情绪 三行控件（2026-11-19 加） */
+.edrow input[type=date]{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.12);
+border-radius:6px;color:#dfe6f8;padding:5px 8px;font-size:12px;font-family:inherit;color-scheme:dark;
+flex:0 0 140px}   /* 不给就 flex-shrink 把年月日压到看不清 */
+/* 情绪标签框固定宽度：flex:1 会吃满整行，滑块和下拉被顶到最右边飘着 */
+#edmd{width:150px;flex:none}
+/* 滑块 + 来源下拉包一层，窄面板下**整体**换行，不会一个在左一个在右脱节 */
+.edrow .mdctl{display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:0}
+/* 🛑 必须显式清掉全局 input 的 border/background/padding —— 否则滑块外面
+   会套一个约 34px 高的带框盒子，看着像输入框而不是滑条 */
+#edmi{width:84px;flex:none;border:0;background:transparent;padding:0;accent-color:#6f8ef7}
+.edrow .hint{font-size:11px;color:#6f7a92;flex:none}
+.err{color:#ff9a9a;font-size:12px;white-space:pre-wrap}
+#plans:empty{display:none}
+.ph{font-size:12.5px;color:#cfdcf2;margin:12px 0 6px;font-weight:600}
+/* 区块底也接同一个透明度：用户 2026-12-07「方案和最近更新底下的那个也要跟着调节」 */
+.planrow{background:var(--btn-bg,var(--mem-card,#1a2029)) !important;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  border:1px solid var(--mem-line,rgba(255,255,255,.08)) !important;
+border-radius:6px;padding:7px 9px;margin-bottom:6px;cursor:pointer}
+.planrow:hover{border-color:rgba(124,157,255,.4)}
+.ptop{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:#dce9fb}
+.pttl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.pnum{flex:none;color:#8fa6cc}
+.pbar{height:4px;background:rgba(255,255,255,.08);border-radius:2px;margin-top:5px;overflow:hidden}
+.pbar i{display:block;height:100%;background:#4c6ef5;border-radius:2px;transition:width .3s}
+.pleft{font-size:11.5px;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tlh{font-size:12.5px;color:#cfdcf2;margin-bottom:8px;font-weight:600}
+.tlday{margin-bottom:12px;padding-left:10px;border-left:2px solid rgba(124,157,255,.25)}
+.tldate{font-size:12px;color:#8fa6cc;margin-bottom:4px}
+.tlitem{font-size:12px;padding:2px 0;color:#dce9fb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ── 编年史竹节轴（2026-12-07）────────────────────────────────────────
+   段宽按那天信息量伸缩；每个项目下面把当天全部标题列出来，能直接点开改。 */
+/* ── 编年史竹节轴 · 提亮版（2026-12-07）──────────────────────────────
+   需求：颜色也太暗了，长时间盯着屏幕刺眼+「还是展示全部字段吧」。
+   ⇒ 底色从 #10131a 提到 #171d27，卡片做成实心块、分类上色、每张卡把
+     层/分类/新改/标题/摘要/项目/时间全摆出来。 */
+.bamtl{overflow-x:auto;overflow-y:hidden;border:1px solid var(--mem-line,#2b3648);
+  border-radius:12px;background:var(--mem-plate,#171d27);margin-bottom:10px}
+.bamtl-inner{position:relative;height:424px}
+.bampole{position:absolute;left:0;right:0;top:24px;height:3px;
+  background:linear-gradient(90deg,transparent,var(--mem-accent,#5b7aab) 1%,var(--mem-accent,#5b7aab) 99%,transparent)}
+.bamknot{position:absolute;top:24px;width:16px;height:16px;border-radius:4px;
+  transform:translate(-50%,-50%) rotate(45deg);
+  background:linear-gradient(145deg,#4a628c,#2a3853);border:1px solid #6d8cc0;
+  box-shadow:0 0 0 3px #171d27,0 2px 6px rgba(0,0,0,.5);z-index:5}
+.bamdate{position:absolute;top:24px;transform:translate(-100%,-50%);padding-right:18px;
+  font-size:11.5px;color:var(--mem-text,#b9c8e0);white-space:nowrap;text-align:right;z-index:6;
+  font-variant-numeric:tabular-nums;line-height:1.3}
+.bamdate em{display:block;font-style:normal;font-size:10px;color:#7d8aa2}
+
+/* 一个项目一行：项目名在左，那天的全部条目横向铺开 */
+/* 每个项目一个小区块，横向并排粘在主轴下面 —— 不再一个项目占一行 */
+.bamseg{position:absolute;top:44px;display:flex;align-items:flex-start;
+  gap:12px;z-index:3}
+.bamproj{display:flex;flex-direction:column;gap:6px;
+  border-left:2px solid var(--mem-accent,#7cc4ff);opacity:.98;
+  border-radius:0 0 0 8px;padding:2px 0 2px 10px}
+.bamprojn{font-size:11px;color:var(--mem-text,#c2cfe6);white-space:nowrap;
+  cursor:pointer;padding:0 2px;border-radius:3px}
+.bamprojn:hover{background:rgba(124,157,255,.14)}
+.bamprojn i{font-style:normal;color:var(--mem-accent,#7cc4ff);margin-left:5px;
+  font-variant-numeric:tabular-nums}
+
+.bampjn-old{flex:0 0 108px;font-size:11px;color:var(--mem-text,#c2cfe6);text-align:right;padding:6px 10px 0 0;
+  cursor:pointer;overflow:hidden;text-overflow:ellipsis}
+.bampjn:hover{color:#eaf2ff}
+.bampjn i{font-style:normal;color:#7cc4ff;margin-left:5px;font-variant-numeric:tabular-nums}
+.bamcells{display:grid;grid-template-rows:repeat(2,182px);
+  grid-auto-flow:column;grid-auto-columns:340px;gap:10px;align-items:start}
+
+/* 一张卡 = 一条记忆的全部字段 */
+.bambd{width:340px;flex:0 0 340px;box-sizing:border-box;cursor:pointer;
+  display:flex;flex-direction:column;gap:3px;padding:9px 12px;border-radius:10px;
+  background:var(--mem-card,#1e2632);border:1px solid var(--mem-line,#2d3849);border-left:3px solid var(--mem-accent,#3f5a7e);
+  white-space:normal;overflow:hidden;transition:background .12s,border-color .12s}
+.bambd:hover{background:var(--mem-hover,#26303f);border-color:var(--mem-accent,#43536e);
+  box-shadow:0 4px 14px -6px rgba(0,0,0,.45)}
+.bd-top{display:flex;align-items:center;gap:5px;font-size:9.5px;line-height:1}
+.bdk{font-style:normal;padding:1px 5px;border-radius:3px;background:#3a2f1a;color:#e8c27a}
+.bdk.new{background:#1c3340;color:#84c8e8}
+.bdv{font-style:normal;color:var(--mem-dim,#7d8aa2)}
+.bdv b,.bdc b{font-weight:400;opacity:.72;margin-left:3px}
+.bdc{font-style:normal;padding:1px 6px;border-radius:4px;display:inline-flex;align-items:baseline;gap:0;
+  background:hsl(var(--h) 40% 24%);color:hsl(var(--h) 75% 78%)}
+.bd-t{font-size:11.5px;line-height:1.45;color:var(--mem-text,#e0e9f8);white-space:normal;
+  word-break:break-word}
+.bd-s{font-size:10.5px;line-height:1.45;color:var(--mem-dim,#8d9bb4);white-space:normal;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.bd-m{font-size:9.5px;color:var(--mem-dim,#6b7890);margin-top:auto}
+.bamdh{font-size:12.5px;color:var(--mem-text,#c9d3e6);padding:8px 4px;border-bottom:1px solid var(--mem-line,#232c3d);
+  margin-bottom:6px}
+/* 点编年史里的项目名 → 当日明细铺在这；没内容时整块不占位 */
+#bamdetail{margin-top:14px;padding:12px 14px;border:1px solid var(--mem-line,#2b3648);
+  border-radius:10px;background:var(--mem-card,#1e2632);max-height:56vh;overflow:auto}
+#bamdetail:empty{display:none}
+.tlv{font-size:10.5px;color:var(--mem-dim,#8fa6cc);border:1px solid var(--mem-line,rgba(255,255,255,.15));border-radius:3px;padding:0 3px;margin-right:4px}
+.tlk{font-size:10.5px;color:#f0c060;border:1px solid rgba(240,192,96,.45);border-radius:3px;padding:0 3px;margin-right:4px}
+.tlbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px;font-size:11.5px}
+.tlopt{color:#8fa6cc;border:1px solid rgba(255,255,255,.12);border-radius:4px;padding:2px 7px;cursor:pointer}
+.tlopt:hover{border-color:rgba(124,157,255,.45);color:#cfdcf2}
+.tlopt.on{background:rgba(76,110,245,.22);border-color:rgba(124,157,255,.6);color:#dce9fb}
+.tlsep{color:rgba(255,255,255,.18)}
+.tlsel{background:rgba(20,28,48,.92);color:#cfdcf2;border:1px solid rgba(255,255,255,.14);
+  border-radius:4px;padding:2px 6px;font-size:11.5px;max-width:160px}
+/* 🆕 4 个标签页 */
+#tabs{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}
+
+/* ── 窗口/信箱卡片（2026-12-10 用户要求：长方形、几个排一行、四色状态、点了有反馈）── */
+#ustbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;
+  border:1px solid rgba(255,255,255,.13);border-radius:10px;background:rgba(20,32,56,.5);margin-bottom:12px}
+.ubtn{padding:4px 13px;border-radius:16px;border:1px solid rgba(255,255,255,.18);
+  cursor:pointer;font-size:13px;transition:all .12s;user-select:none;white-space:nowrap}
+.ubtn:hover{background:rgba(124,157,255,.22);border-color:rgba(124,157,255,.62)}
+.ubtn:active{transform:scale(.93)}
+.ubtn.on{background:rgba(76,110,245,.48);border-color:rgba(124,157,255,.9);color:#fff}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:10px;margin:10px 0}
+.wcard{border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:10px 12px;
+  background:rgba(20,32,56,.55);transition:transform .08s,background .12s,box-shadow .12s}
+.wcard:hover{background:rgba(30,46,76,.8);box-shadow:0 2px 12px rgba(0,0,0,.3)}
+.wcard:active{transform:scale(.975)}
+.wcard .wt{display:flex;align-items:center;gap:8px;font-size:14px}
+.wdot{width:9px;height:9px;border-radius:50%;flex:none}
+.wtag{font-size:11px;padding:1px 7px;border-radius:9px;margin-left:auto}
+.wsub{font-size:12px;opacity:.72;margin-top:6px;line-height:1.5}
+.wfoot{display:flex;align-items:center;justify-content:space-between;margin-top:9px;font-size:12px;opacity:.85}
+.wbtn{border:1px solid rgba(124,157,255,.5);background:rgba(76,110,245,.18);color:#dce9fb;
+  border-radius:6px;padding:2px 10px;font-size:12px;cursor:pointer;transition:all .12s}
+.wbtn:hover{background:rgba(76,110,245,.42);border-color:rgba(124,157,255,.85)}
+.wbtn:active{transform:scale(.93)}
+.mcard{border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:9px 11px;
+  background:rgba(20,32,56,.45);margin-bottom:8px}
+.mcard.unread{border-color:rgba(108,178,255,.55);background:rgba(30,52,88,.62)}
+/* 🛑 别用 inset:0 —— 实测弹窗会被摆到页面底部、按钮被切在屏幕外。
+   显式写四边 + overflow，内容超过一屏时弹窗自己滚，按钮永远点得到。 */
+.modal{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(4,8,16,.64);
+  display:flex;align-items:center;justify-content:center;z-index:99999;
+  overflow:auto;padding:20px;box-sizing:border-box}
+.modal .box{background:#16223a;border:1px solid rgba(124,157,255,.45);border-radius:12px;
+  padding:18px 20px;min-width:330px;max-width:90vw;box-shadow:0 14px 44px rgba(0,0,0,.55);
+  max-height:calc(100vh - 40px);overflow:auto}
+.modal h3{margin:0 0 4px;font-size:15px}
+.modal .mh{font-size:12px;opacity:.65;margin-bottom:12px}
+.modal input,.modal textarea{width:100%;box-sizing:border-box;margin-bottom:10px;padding:7px 9px;
+  border-radius:7px;border:1px solid rgba(255,255,255,.2);background:rgba(10,18,32,.85);
+  color:#e8eefc;font-size:13px;font-family:inherit}
+.modal .row{display:flex;gap:8px;justify-content:flex-end}
+
+.tab{padding:5px 13px;border:1px solid rgba(255,255,255,.12);border-radius:6px;
+  cursor:pointer;font-size:12.5px;color:#8fa6cc;user-select:none}
+.tab:hover{border-color:rgba(124,157,255,.45);color:#cfdcf2}
+.tab.on{background:rgba(76,110,245,.25);border-color:rgba(124,157,255,.6);color:#dce9fb}
+.page{display:none}
+.page.on{display:block}
+/* 方案逐项勾选 */
+.pchk{margin:3px 0;font-size:11.5px;line-height:1.5}
+.pchk label{display:flex;align-items:flex-start;gap:6px;cursor:pointer;color:#a9bcd8}
+.pchk input[type=checkbox]{margin-top:2px;flex:none}
+.pchk .pdone{color:#6b7c93;text-decoration:line-through}
+/* 子分类小标（identity / lesson / impl…） */
+.tlc{display:inline-block;margin:0 6px 0 4px;padding:0 5px;border-radius:3px;
+  background:rgba(124,157,255,.14);color:#9db4da;font-size:10.5px;line-height:16px}
+/* 时间线条目可点 */
+#out .tlitem{cursor:pointer}
+#out .tlitem:hover{background:rgba(124,157,255,.08)}
+
+/* ── 全局换肤（2026-12-07）────────────────────────────────────────────
+   需求：我指的不是里边的颜色，我指的是整一套，你没发现你外边也是暗的吗。
+   只覆盖最外层（页面底、标签页、工具栏、搜索框、按钮、统计格），
+   不动各页自己的规则，避免牵连。 */
+html{background:var(--mem-pg,#0f1116)}
+body{background-color:transparent !important;color:var(--mem-fg,#dfe6f2) !important}
+/* 负 z-index 会掉到根背景下面，图就被 html 的底色盖住了。
+   改成：背景图 z=0、遮罩 z=1、正文所有直接子元素 z=2。 */
+#mem-bg-layer{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;
+  z-index:0;pointer-events:none;display:none}
+#mem-bg-veil{position:fixed;inset:0;z-index:1;pointer-events:none;display:none;
+  background:var(--mem-veil,rgba(10,12,18,.52))}
+/* 🛑 这条是给背景图层用的：把页面内容抬到背景之上。
+   它的权重是 (2,0,1)（两个 :not(#id) + body），会压过 .modal 的 (0,1,0) ——
+   于是弹窗的 position:fixed 和 z-index:99999 双双失效，被摆到页面底部、按钮切出屏外。
+   弹窗和 #bgfix 必须排除在外。 */
+body > *:not(#mem-bg-layer):not(#mem-bg-veil):not(.modal):not(#bgfix){position:relative;z-index:2}
+/* 有背景图时压一层半透明主题色，否则正文全糊在图上。
+   ⚠️ 这里千万别再写 body{--mem-veil:...} —— body 上的定义会盖住 memApplyTheme 设在
+   <html> 上的同名变量，结果换主题、拖「面板透明」滑块全都不生效（2026-12-07 踩过）。 */
+/* ── 按钮统一（2026-12-07）────────────────────────────────────────────
+   以前每个按钮各写各的圆角/内边距/边框色，摆一排看着就"不太对"。
+   这里统一成一套：9px 圆角、同一条边框色、hover 抬 1px + 主色描边。 */
+.skinbtn,.mbtn,.tlsel,.tlopt,#go,.tab{
+  border-radius:9px !important;
+  border:1px solid var(--mem-line,#2a3346) !important;
+  /* 半透明底：贴在背景上而不是浮在上面，透明度由 --btn-alpha 控制（可调） */
+  /* 一层浅浅的上亮下暗，压掉"纯色方块"的塑料感 */
+  background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(0,0,0,.10)),
+             var(--btn-bg,var(--mem-card,#1a2029)) !important;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  color:var(--mem-text,#c9d3e6) !important;
+  font-size:12px;line-height:1.2;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09), 0 1px 2px rgba(0,0,0,.22);
+  transition:background .14s,border-color .14s,transform .14s,box-shadow .14s;
+  cursor:pointer;
+}
+.skinbtn:hover,.mbtn:hover,.tlsel:hover,.tlopt:hover,#go:hover,.tab:hover{
+  border-color:var(--mem-accent,#3d5680) !important;
+  background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(0,0,0,.06)),
+             var(--btn-bg,var(--mem-card,#1a2029)) !important;
+  transform:translateY(-1px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),
+             0 0 0 1px var(--mem-accent,#3d5680),
+             0 6px 16px -6px rgba(0,0,0,.55);
+}
+#go,.mbtn,.skinbtn{padding:5px 14px}
+.tlopt{padding:4px 10px}
+.tlsel{padding:5px 10px}
+.skinrange{width:170px;accent-color:var(--mem-accent,#5b7aab);cursor:pointer}
+.bgsw{display:inline-flex;gap:5px;align-items:center}
+.bgchip{width:22px;height:22px;border-radius:7px;cursor:pointer;
+  border:1px solid var(--mem-line,#2a3346);padding:0;
+  transition:transform .14s,border-color .14s}
+.bgchip:hover{transform:translateY(-2px);border-color:var(--mem-accent,#7cc4ff)}
+#tabs .tab{background:var(--btn-bg,var(--mem-card,#1a2029)) !important;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  border-color:var(--mem-line,#2a3346) !important;
+  color:var(--mem-dim,#8d9bb4) !important}
+#tabs .tab.on{background:var(--mem-accent,#2a3a55) !important;
+  color:#fff !important;border-color:var(--mem-accent,#3d5680) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16), 0 0 14px -5px var(--mem-accent,#3d5680)}
+.tlsel,.mbtn{background:var(--btn-bg,#1a2029) !important;
+  color:var(--mem-text,#c9d3e6) !important;
+  border-color:var(--mem-line,#2a3346) !important}
+.mbtn:hover,.tlsel:hover{border-color:var(--mem-accent,#3d5680) !important}
+.tlopt{background:var(--btn-bg,#1a2029) !important;
+  color:var(--mem-dim,#8d9bb4) !important;
+  border-color:var(--mem-line,#2a3346) !important}
+.tlopt.on{background:var(--mem-accent,#22304a) !important;
+  color:#fff !important;border-color:var(--mem-accent,#3d5680) !important}
+#q,#nptitle,#edti,#edct,#edkw,#edpj,#edcx{background:var(--mem-card,#12161d) !important;
+  color:var(--mem-text,#dfe6f2) !important;
+  border-color:var(--mem-line,#2a3346) !important}
+/* 这两条工具条原来没有底色，标签直接压在背景图上 —— 背景一亮字就没了。
+   统一给一层跟「面板透明」联动的底，和统计卡片同一套语言。 */
+.verbar{display:flex;align-items:center;gap:9px;margin:0 0 8px;
+  padding:6px 10px;border-radius:10px;border:1px solid var(--mem-line,#2b3648);
+  background:var(--mem-plate,rgba(30,38,50,.28));
+  font-size:12px;color:var(--mem-text,#c2cfe6)}
+.verbar #verTxt b{font-weight:600}
+.verbar #verTxt .up{color:#7cc4ff}
+.verbar #verTxt .stale{color:#e8b464}
+.skinbar{display:flex;align-items:center;gap:8px;margin:0 0 14px;flex-wrap:wrap;
+  padding:6px 10px;border-radius:10px;border:1px solid var(--mem-line,#2b3648);
+  background:var(--mem-plate,rgba(30,38,50,.28));
+  font-size:12px;color:var(--mem-text,#c2cfe6)}
+.skinbar select{background:var(--btn-bg,var(--mem-card,#1a2029));color:var(--mem-text,#c9d3e6);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  border:1px solid var(--mem-line,#2a3346);border-radius:8px;padding:5px 10px;font-size:12px}
+.skinbar input[type=color]{width:28px;height:26px;padding:0;border:1px solid var(--mem-line,#2a3346);
+  border-radius:8px;background:none;cursor:pointer}
+.skin-lb{color:var(--mem-text,#c2cfe6)}
+/* 这几处原来写死浅色，浅色主题下等于白字压白底 */
+.ph,.ph .muted{color:var(--mem-text,#c9d3e6) !important}
+.ph .muted{color:var(--mem-dim,#8d9bb4) !important}
+.muted{color:var(--mem-dim,#8d9bb4) !important}
+.pttl{color:var(--mem-text,#dce9fb) !important}
+.pleft,.ptop .muted{color:var(--mem-dim,#8d9bb4) !important}
+.tlh,.tlh .muted{color:var(--mem-text,#c9d3e6) !important}
+.tlitem{color:var(--mem-text,#dce9fb) !important}
+.tlv{color:var(--mem-dim,#7f96c0) !important}
+.tlv b,.tlc b{font-weight:400;opacity:.72;margin-left:3px}
+.cell{background:var(--mem-card,#171c25) !important;
+  border-color:var(--mem-line,#232a38) !important}
+.cell b{color:var(--mem-text,#e6edf8) !important}
+.cell span i{font-style:normal;opacity:.66;margin-left:3px}
+</style></head><body>
+<div id="bgfix"></div>
+<h1>🧠 记忆中枢</h1>
+<!-- 🆕 2026-12-07：拆成 4 页。原来四块功能全堆一页，点开任何一块都要滚动，
+     还互相顶着（时间线在页面最底下、上面压着统计/方案/项目）。 -->
+<div id="tabs">
+  <span class="tab on" data-t="overview">📊 概览</span>
+  <span class="tab" data-t="projects">🗂 项目</span>
+  <span class="tab" data-t="library">📚 资料库</span>
+  <span class="tab" data-t="windows">🗨 窗口</span>
+</div>
+
+<div class="page on" id="page-overview">
+  <div class="verbar" id="verbar">
+    <span class="skin-lb">dsh-memory-nexus</span>
+    <span id="verTxt">版本读取中…</span>
+    <button class="skinbtn" id="verCheck" title="去 GitHub 看发布版有没有新版">检查更新</button>
+  </div>
+  <div class="skinbar">
+    <span class="skin-lb">皮肤</span>
+    <select id="tltheme">
+      <option value="deep">深蓝</option>
+      <option value="warm">暖夜</option>
+      <option value="green">护眼绿</option>
+      <option value="light">浅色</option>
+    </select>
+    <input type="color" id="tlaccent" title="自定义主色">
+    <input type="file" id="bgfile" accept="image/*" style="display:none">
+    <button class="skinbtn" id="bgbtn" title="选一张图铺在整页底下">🖼 背景图</button>
+    <button class="skinbtn" id="bgclear" title="去掉背景图">清空</button>
+    <span class="bgsw" id="bgsw"></span>
+    <span class="skin-lb" style="margin-left:8px">按钮透明</span>
+    <input type="range" id="btnop" min="20" max="100" step="5" value="70" class="skinrange">
+    <span class="skin-lb" style="margin-left:8px">面板透明</span>
+    <input type="range" id="panelop" min="20" max="100" step="10" value="70" class="skinrange">
+    <span class="skin-lb" style="margin-left:6px;opacity:.6">主色管轴线/节点/卡片边</span>
+  </div>
+  <div id="stats" class="grid"></div>
+  <div id="plans"></div>
+  <div id="recent"></div>
+</div>
+
+<div class="page" id="page-projects">
+  <div id="proj"><div class="muted">加载中…</div></div>
+</div>
+
+<!-- 📚 资料库 = 搜索 + 编年史。它们本来就是同一件事：找东西。
+     搜了看结果，没搜就按时间翻。 -->
+<div class="page" id="page-library">
+  <div class="row"><input id="q" placeholder="搜记忆…（回车）" autocomplete="off"><button id="go">搜</button><button id="addbtn">＋新增</button></div>
+  <div class="srow"><label><input type="checkbox" id="convchk" style="margin-right:6px;vertical-align:-1px">也搜历史对话原文</label><label style="margin-left:14px"><input type="checkbox" id="qarch" style="margin-right:6px;vertical-align:-1px">含已归档</label><span class="muted" id="convstat"></span></div>
+  <div id="editor"></div>
+  <div id="out"><div class="muted">上方输入关键词检索；不输入则按时间翻。</div></div>
+  <!-- 点编年史里的项目名 → 这一天这个项目的全部条目铺在这里（bamShow 写进来） -->
+  <div id="bamdetail"></div>
+</div>
+
+<!-- 🗨 窗口 = 各会话此刻在干什么 + 跨窗口留言。
+     ⚠️ 这一页是**给人看的**；模型那边走 memory_windows / memory_mail 两个工具，
+     不经过这个页面。两边数据同源（都读 sessionLive 和 mail 表）。 -->
+<div class="page" id="page-windows">
+  <!-- 🧑 用户状态：手动切。切完模型那边每一步都会看到（注入），
+       规则见 memory_state 的描述。「未设置」= 按正常处理。 -->
+  <div id="ustbar" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px">
+    <span class="muted">我现在：</span>
+  </div>
+  <div class="muted" style="margin-bottom:8px">
+    这里显示本机这一个 DSH 进程里的会话；另开的独立实例是别的进程，看不到。
+  </div>
+  <div id="winlist"><div class="muted">加载中…</div></div>
+  <div id="maillist"></div>
+</div>
+<script>
+// ========== 分类中文名（全界面唯一的映射表）==========
+// 为什么要有：界面上不摆生英文（`detail/lesson` 这种看着累），
+// 而分类名在库里存的是英文标识符，显示时转一次。
+// 新增分类只改这一处 —— 没命中就原样显示，不会炸。
+var CAT_CN={
+  identity:"身份",preference:"偏好",principle:"原则",rule:"禁令",
+  overview:"概览",structure:"结构",features:"功能",history:"年表",
+  decision:"决策",ops:"现状",todo:"待办",quote:"金句",plan:"方案",
+  fact:"事实",lesson:"教训",topic:"专题",procedure:"规程",impl:"实现",reference:"参考资料"
+};
+function catCN(c){return CAT_CN[c]||c||""}
+// ========== 分区 1/8：主题与背景 ==========
+// 深浅色切换、背景图。跟业务无关，改样式从这里下手。
+function syncTheme(){
+try{
+var d=window.parent.document.documentElement;
+if(!d)return;
+var cs=window.parent.getComputedStyle(d);
+var vs=["--dsw-alias-bg-base","--dsw-alias-bg-module-platform","--dsw-alias-bg-overlay",
+"--dsw-alias-label-primary","--dsw-alias-label-secondary","--dsw-alias-label-tertiary",
+"--dsw-alias-brand-primary","--dsw-alias-interactive-bg-hover","--dsw-alias-markdown-code-block"];
+var root=document.documentElement;
+for(var i=0;i<vs.length;i++){var v=cs.getPropertyValue(vs[i]);
+if(v&&v.trim())root.style.setProperty(vs[i],v.trim())}
+}catch(e){}
+}
+function syncBackdrop(){
+try{
+var pw=window.parent,pd=pw.document;
+var pick="";
+var cands=[pd.body,pd.documentElement,pd.querySelector("#root"),pd.querySelector("#app"),
+pd.querySelector("[class*=skin]"),pd.querySelector("[class*=maid]")];
+for(var i=0;i<cands.length&&!pick;i++){
+var el=cands[i];if(!el)continue;
+var bg=pw.getComputedStyle(el).backgroundImage;
+if(bg&&bg!=="none"&&bg.indexOf("url(")>=0)pick=bg;
+}
+if(!pick){
+var names=[];
+try{
+var maxSheets=Math.min(pd.styleSheets.length,12);
+for(var s=0;s<maxSheets;s++){
+var rules=null;
+try{rules=pd.styleSheets[s].cssRules}catch(e2){continue}
+if(!rules)continue;
+var maxRules=Math.min(rules.length,800);
+for(var r=0;r<maxRules;r++){
+var t=rules[r].cssText||"";
+var m=t.match(/--[a-zA-Z0-9_-]+/g);
+if(m)for(var k=0;k<m.length;k++)if(names.indexOf(m[k])<0)names.push(m[k]);
+}
+}
+}catch(e3){}
+var cs=pw.getComputedStyle(pd.documentElement);
+var csb=pd.body?pw.getComputedStyle(pd.body):null;
+for(var n=0;n<names.length;n++){
+var v=cs.getPropertyValue(names[n])||(csb?csb.getPropertyValue(names[n]):"");
+v=(v||"").trim();
+if(v&&v.indexOf("url(")>=0){pick=v;break}
+}
+}
+if(!pick)return;
+var box=document.getElementById("bgfix");
+if(!box)return;
+box.style.backgroundImage=pick.indexOf("url(")===0?pick:"url(\""+pick+"\")";
+box.classList.add("on");
+document.body.classList.add("hasskin");
+}catch(e){}
+}
+var $=function(s){return document.querySelector(s)};
+// 🛑 必须连双引号一起转义！
+//    这个函数的结果被塞进 value="…" / data-n="…" / data-mode="…" / data-edit="…"
+//    这类**双引号属性**里。原来只处理 & < >，于是：
+//      · 任何含英文双引号的标题/项目名，在编辑器里 value 会被截断成第一个引号前的残片，
+//        一保存就把原值覆盖成残片（不用恶意构造就丢数据）；
+//      · 恶意名字可以闭合属性注入 onmouseover=…，而面板是同源 iframe，
+//        注入的脚本能以本机信任身份调所有 /dsh-memory/* 写接口。
+// ========== 分区 2/8：通用工具（esc / get / post） ==========
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+return c==="&"?"&amp;":c==="<"?"&lt;":c===">"?"&gt;":c==='"'?"&quot;":"&#39;"})}
+// 🛑 后端用 {ok:false, error} 表示业务失败。只看 HTTP 状态会把它当成功数据渲染：
+//    搜索挂了显示"没有命中"、项目读取挂了显示"一个项目都没有" —— 用户会以为记忆丢了。
+// 🛑 必须带 x-dsh-memory-panel 这个自定义头 —— 后端的硬闸靠它挡跨站请求
+//    （自定义头属于"非简单头"，恶意网页从别的站带不上来，带了就要 preflight，
+//     而后端不应答 OPTIONS）。少这个头所有请求都会 401。
+function get(u,ms){var ms2=ms||20000;
+var ctl=(typeof AbortController!=="undefined")?new AbortController():null;
+var timer=ctl?setTimeout(function(){ctl.abort()},ms2):null;
+var opt={credentials:"same-origin",headers:{"x-dsh-memory-panel":"1"}};
+if(ctl)opt.signal=ctl.signal;
+return fetch(u,opt).then(function(r){
+if(timer)clearTimeout(timer);
+if(!r.ok)throw new Error("HTTP "+r.status);
+return r.json().then(function(d){
+if(d&&d.ok===false)throw new Error(d.error||"后端返回失败");
+return d})}).catch(function(e){
+if(timer)clearTimeout(timer);
+// 🛑 超时也要说清楚：索引在重建时后端可能要跑十几秒，用户只看到"正在搜…"
+//    永远转圈，会以为是死了。
+if(e&&e.name==="AbortError")throw new Error("超时（"+(ms2/1000)+" 秒没响应，可能正在建索引，稍后再试）");
+throw e})}
+// ========== 分区 3/8：顶部统计 ==========
+// /dsh-memory/stats 的渲染，四层计数 + 项目数。
+function renderStats(d){var g=$("#stats"),h="";
+var order=["core","project","branch","detail"];
+for(var i=0;i<order.length;i++){var k=order[i];
+h+='<div class="cell"><b>'+(d.counts[k]||0)+'</b><span>'+esc(k)+(cnOf(k)?' <i>'+cnOf(k)+'</i>':'')+'</span></div>'}
+h+='<div class="cell"><b>'+d.projects+'</b><span>项目</span></div>';
+h+='<div class="cell"><b>'+d.total+'</b><span>合计</span></div>';
+g.innerHTML=h}
+// 时间轴：按天把新增和改动铺开，看得出"哪一批是同一阶段的产物"
+// 🆕 2026-12-07：加「按项目筛 + 全部时间」—— 用户要看的是「这个项目怎么一步步变成现在」，
+//    而不是「最近 30 天全库都动了什么」。默认全时间，因为 10 月的立项在 30 天窗口外。
+var TL={days:30,layers:'',only:'',project:'',all:true,projects:null,sort:'created',month:''};
+
+// ── 编年史皮肤（2026-12-07）────────────────────────────────────────
+// 需求：可以自己换皮肤的那种能做吗？还有自己调色。颜色太暗了，长期看受不了
+// 做法：全部颜色走 CSS 变量，预设四套 + 一个取色器自定义主色，存在 localStorage。
+// 界面上出现的英文层/分类名，统一补中文（用户 2026-12-07：
+// 「里边用英文的，同时也要标一下中文。我指的不是记忆内的，是记忆系统内的」）
+var MEM_CN = {
+  core:'核心', project:'项目', branch:'分支', detail:'细节',
+  lesson:'教训', fact:'事实', topic:'专题', impl:'实现',
+  procedure:'规程', reference:'参考', plan:'方案',
+  decision:'决策', ops:'现状', todo:'待办', quote:'金句',
+  identity:'身份', preference:'偏好', principle:'原则', rule:'禁令',
+  overview:'概览', structure:'结构', features:'功能', history:'年表'
+};
+function cnOf(k){ return MEM_CN[k] || '' }
+
+var MEM_THEMES = {
+  deep:  {cn:'深蓝',   veil:'rgba(8,10,16,.62)', pg:'#0f1116', fg:'#dfe6f2', bg:'#171d27', card:'#1e2632', hover:'#26303f', text:'#e0e9f8', dim:'#8d9bb4', line:'#2d3849', accent:'#5b7aab'},
+  warm:  {cn:'暖夜',   veil:'rgba(14,10,8,.62)', pg:'#191410', fg:'#efe4d4', bg:'#201a15', card:'#2b231b', hover:'#372d22', text:'#f5ead9', dim:'#b3a189', line:'#3e3226', accent:'#c08a4a'},
+  green: {cn:'护眼绿', veil:'rgba(8,14,10,.62)', pg:'#111814', fg:'#d6e8dc', bg:'#151d18', card:'#1d2820', hover:'#26332a', text:'#dcefe2', dim:'#89a894', line:'#2b3a30', accent:'#4f9e74'},
+  light: {cn:'浅色',   veil:'rgba(245,242,236,.86)', pg:'#ece8df', fg:'#2b2924', bg:'#f5f2ec', card:'#ffffff', hover:'#efeade', text:'#2b2924', dim:'#6d6759', line:'#ded7c9', accent:'#3b6fd4'}
+};
+// 按钮底色 = 当前主题的卡片色 × 用户调的透明度（0~100）
+function memApplyBtnAlpha(a){
+  var k = 'deep';
+  try { k = localStorage.getItem('dsh_mem_theme') || 'deep' } catch(e) {}
+  var t = MEM_THEMES[k] || MEM_THEMES.deep;
+  var hex = (t.card || '#1e2632').replace('#','');
+  if (hex.length === 3) hex = hex[0]+hex[0]+hex[1]+hex[1]+hex[2]+hex[2];
+  var r = parseInt(hex.slice(0,2),16), g = parseInt(hex.slice(2,4),16), b = parseInt(hex.slice(4,6),16);
+  var al = (a === undefined ? 70 : a) / 100;
+  document.documentElement.style.setProperty(
+    '--btn-bg', 'rgba(' + r + ',' + g + ',' + b + ',' + al.toFixed(2) + ')');
+}
+
+// 面板（卡片 + 背景图遮罩）的不透明度：滑块 20~100，默认 70。
+// 之前卡片写死实色 #1e2632，背景图一点都透不出来 —— 用户 2026-12-07：
+// 「背景有点太不透明了吧？还有就是那个，为什么要有这么厚的背景？」
+// ⇒ 卡片和遮罩都跟着这个滑块走；遮罩比卡片再轻一档，亮背景上的正文才不糊。
+function memApplyPanelAlpha(a){
+  var k = 'deep';
+  try { k = localStorage.getItem('dsh_mem_theme') || 'deep' } catch(e) {}
+  var t = MEM_THEMES[k] || MEM_THEMES.deep;
+  var v = Number(a);
+  if (!(v >= 0 && v <= 100)) v = 70;
+  var al = v / 100;
+  function rgb3(s, fb){
+    var m = /(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})/.exec(String(s || ''));
+    return m ? (m[1] + ',' + m[2] + ',' + m[3]) : fb;
+  }
+  var hex = String(t.card || '#1e2632').replace('#','');
+  if (hex.length === 3) hex = hex[0]+hex[0]+hex[1]+hex[1]+hex[2]+hex[2];
+  var rgb = parseInt(hex.slice(0,2),16) + ',' + parseInt(hex.slice(2,4),16) + ',' + parseInt(hex.slice(4,6),16);
+  var r = document.documentElement.style;
+  r.setProperty('--mem-card', 'rgba(' + rgb + ',' + al.toFixed(2) + ')');
+  // 区域底板（编年史那一整块、输入框等）：比卡片再淡一档。两层同色叠起来会发黑，
+  // 分开调才能「卡片看得清、底板透得过」（需求（2026-12-07）：全部时间底下那个我想要让那个透）
+  r.setProperty('--mem-plate', 'rgba(' + rgb + ',' + (al * 0.40).toFixed(2) + ')');
+  r.setProperty('--mem-veil', 'rgba(' + rgb3(t.veil, '8,10,16') + ',' + (al * 0.75).toFixed(2) + ')');
+}
+
+function memApplyTheme(key, accent){
+  var t = MEM_THEMES[key] || MEM_THEMES.deep;
+  var r = document.documentElement.style;
+  r.setProperty('--mem-bg', t.bg);
+  r.setProperty('--mem-card', t.card);
+  r.setProperty('--mem-hover', t.hover);
+  r.setProperty('--mem-text', t.text);
+  r.setProperty('--mem-dim', t.dim);
+  r.setProperty('--mem-line', t.line);
+  r.setProperty('--mem-accent', accent || t.accent);
+  // 整页底色 / 正文色：换肤要连外边一起换，不能只换编年史那一块
+  r.setProperty('--mem-pg', t.pg || t.bg);
+  r.setProperty('--mem-fg', t.fg || t.text);
+  // 背景图的遮罩：深色主题压暗、浅色主题提亮，否则正文和背景糊在一起
+  r.setProperty('--mem-veil', t.veil || 'rgba(10,12,18,.52)');
+  var ba = 70; try { ba = Number(localStorage.getItem('dsh_mem_btnop')) || 70 } catch(e) {}
+  memApplyBtnAlpha(ba);
+  // 卡片本色和遮罩也按主题重算（换主题 = 换卡片底色），否则浅色主题还压着深色遮罩
+  var pa = 70;
+  try { var raw = localStorage.getItem('dsh_mem_panelop'); if (raw !== null && raw !== '') pa = Number(raw) } catch(e) {}
+  if (!(pa >= 0 && pa <= 100)) pa = 70;
+  memApplyPanelAlpha(pa);
+}
+(function(){
+  try {
+    var k = localStorage.getItem('dsh_mem_theme') || 'deep';
+    var a = localStorage.getItem('dsh_mem_accent') || '';
+    memApplyTheme(k, a);
+  } catch(e) {}
+})();
+// ========== 分区 4/8：时间线 ==========
+// 一条记忆被改过几次、每次改了啥，能还原某一版。
+function tlFetch(){
+// 项目下拉的数据源：复用 /projects 的返回，只取名字（它已经有 PROJNAMES，但可能还没加载）
+if(TL.projects===null){
+  get("/dsh-memory/projects").then(function(d){
+    TL.projects=((d&&d.projects)||[]).map(function(p){return p.name}).filter(Boolean);
+    tlFetch();
+  }).catch(function(){TL.projects=[];tlFetch()});
+  return}
+var days=TL.all?3650:TL.days;
+var q="/dsh-memory/timeline?days="+days+"&sort="+TL.sort;
+if(TL.layers)q+="&layers="+encodeURIComponent(TL.layers);
+if(TL.only)q+="&only="+TL.only;
+if(TL.project)q+="&project="+encodeURIComponent(TL.project);
+$("#out").innerHTML='<div class="muted">正在读时间轴…</div>';
+get(q,30000).then(renderTimeline).catch(function(e){
+$("#out").innerHTML='<div class="err">时间轴读取失败：'+esc(e.message)+'</div>'});
+}
+function renderTimeline(d){
+try {
+var opts=[['','全部'],['core','core'],['project','project'],['branch','branch'],['detail','detail']];
+var h='<div class="tlbar">';
+// 🆕 项目下拉：选一个项目 = 只看它的变迁
+h+='<select id="tlproj" class="tlsel" title="只看某一个项目的历史"><option value="">全部项目</option>';
+(TL.projects||[]).forEach(function(n){
+h+='<option value="'+esc(n)+'"'+(TL.project===n?' selected':'')+'>'+esc(n)+'</option>'});
+h+='</select>';
+// 🆕 时间范围：默认全部，30 天窗口看不到几个月前的立项
+// 🆕 月份筛选：全部时间铺开有两万多像素，给一个直接跳月/跳段的入口
+var ms=[];d.groups.forEach(function(g){var m=g.date.slice(0,7);if(ms.indexOf(m)<0)ms.push(m)});
+h+='<select id="tlmonth" class="tlsel" title="只看某一个月"><option value="">全部月份</option>';
+ms.forEach(function(m){h+='<option value="'+esc(m)+'"'+(TL.month===m?' selected':'')+'>'+esc(m)+'</option>'});
+h+='</select>';
+h+='<span class="tlopt'+(TL.all?' on':'')+'" data-r="1">全部时间</span>';
+h+='<span class="tlopt'+(TL.all?'':' on')+'" data-r="0">最近30天</span>';
+h+='<span class="tlopt'+(TL.sort==='created'?' on':'')+'" data-s="created" title="按「这条记忆是什么时候写下/改的」排">按记录时间</span>';
+h+='<span class="tlopt'+(TL.sort==='happened'?' on':'')+'" data-s="happened" title="按「这件事本身发生在什么时候」排（看项目历史用）">按事件时间</span>';
+h+='<span class="tlsep">|</span>';
+opts.forEach(function(o){
+h+='<span class="tlopt'+(TL.layers===o[0]?' on':'')+'" data-l="'+o[0]+'">'+o[1]+'</span>'});
+h+='<span class="tlsep">|</span>';
+h+='<span class="tlopt'+(TL.only==='edit'?' on':'')+'" data-o="1">只看改动</span>';
+h+='<span class="tlsep">|</span>';
+h+='<span class="tlopt" data-x="1" title="收起来，回到原来的视图">✕ 收起</span>';
+h+='</div>';
+h+='<div class="tlh">'+(TL.all?'全部时间':('最近 '+d.days+' 天'))+
+  (TL.project?(' · '+esc(TL.project)):'')+
+  ' · '+d.total+' 条'+(TL.only==='edit'?'改动':'')+'</div>';
+if(!d.total){$("#out").innerHTML=h+'<div class="muted">这段时间没有记录</div>';bindTlBar();return}
+// ── 编年史 = 一条横轴，一天一节，节上分叉出当天动过的项目 ────────────────
+// 需求（2026-12-07）：给全部信息；不用固定段，这一段信息多那就长，信息少那就短。
+// ⇒ 段宽 ∝ 那天条数；每个项目下面把那天**全部**条目的标题都列出来，容器高度跟着算。
+function dayNum(s){ return Math.floor(new Date(s+'T00:00:00').getTime()/86400000) }
+var ROWH = 15;                       // 每条标题占多高
+var PERCHAR = 7.0;                   // 每个字大约多宽（10.5px 字）
+var dns = d.groups.map(function(g){ return dayNum(g.date) });
+var dmin = Math.min.apply(null, dns), dmax = Math.max.apply(null, dns);
+
+// ① 先把每天的分叉算好
+// 需求（2026-12-07）：没必要上下动，只需要宽度随着那个加——
+// ⇒ 高度固定，一个项目占一行，条目横向排开；条目多那一段就宽，不多就窄。
+var ITEMW = 340, PROJN = 108, ROWH = 182;
+var segs = [], totalW = 0;
+var groups = d.groups.slice().reverse();   // 左早右新
+if (TL.month) groups = groups.filter(function(g){ return g.date.slice(0,7) === TL.month });
+
+groups.forEach(function(g){
+  var byp = {}, lists = {};
+  g.items.forEach(function(it){
+    var p = it.project || '全局';
+    byp[p] = (byp[p] || 0) + 1;
+    (lists[p] = lists[p] || []).push(it);
+  });
+  var ps = Object.keys(byp).sort(function(a,b){ return byp[b]-byp[a] });
+  Object.keys(lists).forEach(function(p){
+    lists[p].sort(function(a,b){
+      return String(b.title||'').length - String(a.title||'').length;
+    });
+  });
+  // 段宽 = 最宽那一行（项目名 + 该项目的全部条目横排）
+  // 段宽 = 那天所有项目区块并排的总宽（每个区块 = 卡片数 × 卡片宽）
+  var w = 40;
+  ps.forEach(function(p){
+    w += Math.ceil((lists[p]||[]).length / 2) * (ITEMW + 7) + 26;
+  });
+  // 需求（2026-12-07）：高度有点超标，上下两排都塞不好塞的话，就只塞上面那一排
+  var up = ps, dw = [];
+  segs.push({g:g, byp:byp, lists:lists, up:up, dn:dw, w:w});
+  segs[segs.length-1].x = 90 + totalW;
+  totalW += w;
+});
+
+// ② 高度固定：上下一半各最多放几行，多的用横向滚；不靠增高来塞内容
+// 主轴挪到**顶部**，卡片往下排 —— 高度自然被内容撑开，不会再被容器上边界切掉。
+var H = 0;                                        // 0 = 不写死高度，交给内容
+
+h += '<div class="bamtl"><div class="bamtl-inner" style="width:' + (totalW + 220) + 'px' +
+     (H ? ';height:' + H + 'px' : '') + '">';
+h += '<div class="bampole"></div>';
+segs.forEach(function(s){
+  var g = s.g;
+  h += '<div class="bamknot" style="left:' + s.x + 'px" title="' + esc(g.date) + ' · ' + g.items.length + ' 条"></div>';
+  h += '<div class="bamdate" style="left:' + s.x + 'px">' + esc(g.date.slice(5)) +
+       '<em>' + g.items.length + ' 条</em></div>';
+
+  function projBlock(p){
+    var its = s.lists[p] || [];
+    var cells = its.map(function(it){
+      var t = it.title || it.snippet || '(无标题)';
+      var sn = it.snippet || '';
+      if (sn === t) sn = '';
+      var when = '';
+      if (it.created_at) {
+        var dt2 = new Date(it.created_at);
+        when = (dt2.getMonth()+1) + '/' + dt2.getDate() + ' ' +
+               String(dt2.getHours()).padStart(2,'0') + ':' + String(dt2.getMinutes()).padStart(2,'0');
+      }
+      var catHue = {lesson:205, fact:150, topic:34, impl:280,
+                    procedure:12, reference:110, plan:190,
+                    decision:48, ops:196, todo:8, quote:300}[it.category];
+      if (catHue === undefined) catHue = 210;
+      return '<span class="bambd" data-id="' + esc(it.id) + '" data-level="' + esc(it.layer) + '" title="' + esc(t) + '">' +
+               '<span class="bd-top">' +
+                 (it.kind === 'edit' ? '<i class="bdk">改</i>' : '<i class="bdk new">新</i>') +
+                 '<i class="bdv">' + esc(it.layer) + (cnOf(it.layer) ? '<b>' + cnOf(it.layer) + '</b>' : '') + '</i>' +
+                 (it.category ? '<i class="bdc" style="--h:' + catHue + '">' + esc(it.category) +
+                   (cnOf(it.category) ? '<b>' + cnOf(it.category) + '</b>' : '') + '</i>' : '') +
+               '</span>' +
+               '<span class="bd-t">' + esc(t) + '</span>' +
+               (sn ? '<span class="bd-s">' + esc(sn) + '</span>' : '') +
+               '<span class="bd-m">' + esc(p) + ' · ' + when + '</span>' +
+             '</span>';
+    }).join('');
+    return '<div class="bamproj">' +
+             '<div class="bamprojn" data-day="' + esc(g.date) + '" data-proj="' + esc(p) + '">' +
+               esc(p) + '<i>' + s.byp[p] + '</i></div>' +
+             '<div class="bamcells">' + cells + '</div>' +
+           '</div>';
+  }
+  h += '<div class="bamseg" style="left:' + (s.x + 14) + 'px;width:' + (s.w - 20) + 'px">' +
+       s.up.map(projBlock).join('') + '</div>';
+});
+
+$("#out").innerHTML = h;
+bindTlBar();
+
+// 点任意一条标题 → 直接开编辑器；点项目名 → 下面铺开那天那项目的全部条目
+var bds = document.querySelectorAll("#out .bambd[data-id]");
+for (var bi = 0; bi < bds.length; bi++) { (function(el){
+  el.onclick = function(e){
+    e.stopPropagation();
+    openEditor({ id: el.getAttribute("data-id"), level: el.getAttribute("data-level") });
+  };
+})(bds[bi]) }
+
+var bps = document.querySelectorAll("#out .bamprojn[data-day]");
+for (var pi = 0; pi < bps.length; pi++) { (function(el){
+  el.onclick = function(e){
+    e.stopPropagation();
+    // data-day / data-proj 挂在 .bamprojn 自己身上（早先写成 parentNode，取到的是 .bamproj → null）
+    bamShow(el.getAttribute("data-day"), el.getAttribute("data-proj"));
+  };
+})(bps[pi]) }
+
+function bamShow(date, proj){
+  var g = null;
+  d.groups.forEach(function(x){ if (x.date === date) g = x });
+  if (!g) return;
+  var items = proj ? g.items.filter(function(it){ return (it.project||'全局') === proj }) : g.items.slice();
+  var box = $("#bamdetail");
+  var hh = '<div class="bamdh">' + esc(date) + ' · ' + esc(proj||'全部') + ' · ' + items.length + ' 条' +
+           '<button class="mbtn" id="bamclose" style="float:right">收起</button></div>';
+  items.forEach(function(it){
+    hh += '<div class="tlitem" data-id="' + esc(it.id) + '" data-level="' + esc(it.layer) + '" title="点一下打开编辑器">';
+    hh += '<span class="tlv">'+esc(it.layer)+(cnOf(it.layer)?' <b>'+cnOf(it.layer)+'</b>':'')+'</span>';
+    if (it.category) hh += '<span class="tlc">' + esc(it.category) + '</span>';
+    hh += esc(it.title || it.snippet || '(无标题)') + '</div>';
+  });
+  box.innerHTML = hh;
+  document.getElementById('bamclose').onclick = function(){ box.innerHTML = '' };
+  var els = box.querySelectorAll('.tlitem[data-id]');
+  for (var i = 0; i < els.length; i++) { (function(el){
+    el.onclick = function(){
+      openEditor({ id: el.getAttribute("data-id"), level: el.getAttribute("data-level") });
+    };
+  })(els[i]) }
+  box.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+} catch(e){
+  $("#out").innerHTML='<div class="err">编年史渲染出错：'+(e&&e.message||e)+'</div>';
+}
+}
+// 筛选条每次渲染后要重新绑（innerHTML 换过）
+function bindTlBar(){
+var bar=document.querySelector(".tlbar");if(!bar)return;
+// 项目下拉：换项目就重新拉
+var sel=bar.querySelector("#tlproj");
+if(sel)sel.onchange=function(){TL.project=sel.value;tlFetch()};
+var msel=bar.querySelector("#tlmonth");
+if(msel)msel.onchange=function(){TL.month=msel.value;tlFetch()};
+
+var els=bar.querySelectorAll(".tlopt");
+for(var i=0;i<els.length;i++){(function(el){
+el.onclick=function(){
+var l=el.getAttribute("data-l"),o=el.getAttribute("data-o"),r=el.getAttribute("data-r"),sv=el.getAttribute("data-s");
+if(el.getAttribute("data-x")){ tlClose(); return }
+if(sv!==null&&sv!=='')TL.sort=sv;
+else if(r!==null&&r!=='')TL.all=(r==='1');
+else if(o)TL.only=(TL.only==='edit'?'':'edit');
+else TL.layers=l||'';
+tlFetch()}
+})(els[i])}
+}
+// 🆕 2026-12-07：「时间轴」做成开关。原来点开就往 #out 里灌一大堆，
+//    而 #out 在页面最下面、上面还压着统计/方案/项目三块 —— 点开之后回不去，
+//    只能滚回顶再找。现在：再点一次收起，并且打开时自动滚到时间线。
+// 🆕 2026-12-07：4 个标签页。原来四块功能全堆一页，点开任何一块都要滚，
+//    还互相顶着（时间线在页面最底下、上面压着统计/方案/项目）。
+//    判据就是**一眼看不完、要滚动** —— 那就该分成多页。
+var CUR_TAB='overview';
+function showTab(t, opts){
+  CUR_TAB=t;
+  var tabs=document.querySelectorAll("#tabs .tab");
+  for(var i=0;i<tabs.length;i++)tabs[i].classList.toggle("on", tabs[i].getAttribute("data-t")===t);
+  var pages=document.querySelectorAll(".page");
+  for(var j=0;j<pages.length;j++)pages[j].classList.toggle("on", pages[j].id==="page-"+t);
+  // 切到资料库就拉时间线（搜索结果是覆盖在它上面的，随时能退回按时间翻）
+  // opts.skipTimeline：直接显示搜索结果时别再拉时间线（后到的响应会把 #out 盖掉）
+  if(t==="library" && !(opts && opts.skipTimeline)) tlFetch();
+  if(t==="windows") winFetch();
+  try{ window.scrollTo({top:0,behavior:"smooth"}) }catch(e){ window.scrollTo(0,0) }
+}
+
+// ========== 窗口页：各会话实时状态 + 留言 ==========
+// 数据源 GET /dsh-memory/windows（后端读 sessionLive + mail 表）。
+// 和模型用的 memory_windows / memory_mail 同源，只是这边画成人看的。
+function fmtAgo(ms){
+  if(ms==null) return "不知道多久前";
+  if(ms<60000) return Math.max(1,Math.round(ms/1000))+" 秒前";
+  if(ms<3600000) return Math.round(ms/60000)+" 分钟前";
+  if(ms<86400000) return (ms/3600000).toFixed(1)+" 小时前";
+  return Math.round(ms/86400000)+" 天前";
+}
+
+// ========== 用户状态（手动切）==========
+// 这排按钮只做一件事：把「我现在在干嘛」写进 user-state.json。
+// 不自动推断（用户明确说「其实不用感知，我自己手动切就行了」）。
+function ustPaint(d){
+  var bar=document.getElementById("ustbar"); if(!bar) return;
+  var presets=(d&&d.presets)||[], custom=(d&&d.custom)||[], cur=(d&&d.state)||null;
+  var h='<span class="muted" style="margin-right:2px">我现在：</span>';
+  function btn(id,label,extra){
+    var on = (cur===id) || (!cur && id==="");
+    return '<span class="ubtn'+(on?' on':'')+'" data-ust="'+esc(id)+'" '+extra+'>'+esc(label)+'</span>';
+  }
+  h += btn("", "未设置");
+  for(var i=0;i<presets.length;i++) h += btn(presets[i].id, presets[i].label);
+  for(var j=0;j<custom.length;j++) h += btn(custom[j].id, custom[j].label, 'title="右键删掉"');
+  h += '<span class="ubtn" id="ustAdd" title="加一个自己的状态">＋ 自定义</span>';
+  if((d&&d.pending)||0) h += '<span class="muted" style="margin-left:auto">攒着 '+d.pending+' 个问题</span>';
+  bar.innerHTML=h;
+
+  var els=bar.querySelectorAll("[data-ust]");
+  for(var k=0;k<els.length;k++){(function(el){
+    el.onclick=function(){
+      var id=el.getAttribute("data-ust");
+      // 点击反馈：先立刻变样，再发请求（不然点了没反应像坏了）
+      var all=bar.querySelectorAll("[data-ust]");
+      for(var q=0;q<all.length;q++) all[q].classList.remove("on");
+      el.classList.add("on");
+      ustPost({state:id}).then(function(d){
+        if(!d||!d.ok) showUstMsg((d&&d.error)||"切换失败");
+        winFetch();
+      });
+    };
+    el.oncontextmenu=function(ev){
+      ev.preventDefault();
+      var id=el.getAttribute("data-ust");
+      if(id && id.indexOf("u_")===0 && confirm("删掉这个自定义状态？")){
+        ustPost({customDel:id}).then(function(d){
+          if(!d||!d.ok) showUstMsg((d&&d.error)||"删除失败");
+          winFetch();
+        });
+      }
+    };
+  })(els[k])}
+  var add=document.getElementById("ustAdd");
+  if(add) add.onclick=function(){ ustModal(); };
+}
+function ustPost(body){
+  // 🛑 2026-12-15（审计）：原来不检查 r.ok / d.ok，失败也 resolve —— 调用方当成成功。
+  return fetch("/dsh-memory/user-state",{
+    method:"POST",
+    credentials:"same-origin",
+    headers:{"content-type":"application/json","x-dsh-memory-panel":"1"},
+    body:JSON.stringify(body)
+  }).then(function(r){
+    return r.json().then(function(d){
+      if(!r.ok) return {ok:false, error:(d&&d.error)||("HTTP "+r.status)};
+      return d;
+    }, function(){ return {ok:false, error:"HTTP "+r.status}; });
+  }).catch(function(e){ return {ok:false, error:(e&&e.message)||"网络错误"}; });
+}
+function showUstMsg(text){
+  var bar=document.getElementById("ustbar"); if(!bar)return;
+  var e=document.getElementById("ustMsg");
+  if(!e){e=document.createElement("span");e.id="ustMsg";e.style.cssText="color:#e05555;font-size:11.5px";bar.appendChild(e);}
+  e.textContent=text||"";
+}
+function ustLoad(){
+  return get("/dsh-memory/user-state").then(function(d){ ustPaint(d); return d; }).catch(function(){});
+}
+
+// 自定义状态弹窗：名字 + 规则（用户要求「点加号应该弹一个我要自定义什么，然后下面输规则」）
+function ustModal(){
+  var m=document.createElement("div");
+  m.className="modal";
+  m.innerHTML='<div class="box">'
+    + '<h3>加一个自己的状态</h3>'
+    + '<div class="mh">状态名会出现在那一排按钮里；规则告诉我在这个状态下该怎么干。</div>'
+    + '<input id="ustName" placeholder="叫什么？比如：写代码 / 剪视频 / 开会">'
+    + '<textarea id="ustHint" rows="3" placeholder="这个状态下我该怎么做？比如：别弹窗，攒着；可以控屏但要快"></textarea>'
+    + '<div class="row"><button class="wbtn" id="ustCancel">算了</button>'
+    + '<button class="wbtn" id="ustOk">加上</button><span class="err" id="ustMMsg"></span></div></div>';
+  document.body.appendChild(m);
+  var nm=document.getElementById("ustName");
+  try{ nm.focus() }catch(e){}
+  function close(){ if(m&&m.parentNode) m.parentNode.removeChild(m); }
+  document.getElementById("ustCancel").onclick=close;
+  m.onclick=function(e){ if(e.target===m) close(); };
+  document.getElementById("ustOk").onclick=function(){
+    var n=(nm.value||"").trim();
+    if(!n){ nm.style.borderColor="#e05555"; nm.focus(); return; }
+    var hint=(document.getElementById("ustHint").value||"").trim();
+    ustPost({customAdd:n,hint:hint}).then(function(d){
+      if(!d||!d.ok){ var em=document.getElementById("ustMMsg"); if(em) em.textContent=(d&&d.error)||"保存失败"; return; }
+      close(); winFetch();
+    });
+  };
+  nm.onkeydown=function(e){ if(e.key==="Enter"){ e.preventDefault(); document.getElementById("ustOk").click(); } };
+}
+
+// 送信弹窗：给某个窗口、手填任意窗口、或公共板发一条。
+// opts.offline=true → 这张卡本来就没在跑（在列表 / 已归档），提示「留言会存着」；
+// opts.manual=true  → 不指定收件人，弹窗里多一个「发给谁」输入框（完全扫不到的窗口也能发）。
+// 为什么要有 manual：用户要的是**留言**，不是「只能发给开着的窗口」。
+function mailModal(to, toName, opts){
+  opts = opts || {};
+  var manual = !!opts.manual;
+  var isBoard = !manual && !to;
+  var archived = !!opts.archived;   // 目标在「已归档」档 —— 宿主不让它跑，叫不醒
+  var m=document.createElement("div");
+  m.className="modal";
+  var target;
+  if(manual){
+    target = '发给谁：填完整会话 id（session-…）或前 8 位。<br>'
+      + '<span style="color:#e0a44a">不在线的窗口也能发 —— 留言会存在库里，等他下次上线第一轮就看到。</span>';
+  } else if(to){
+    target = "发给「"+esc(toName||to)+"」"
+      + (archived
+          ? '<br><span style="color:#e0a44a">已归档 · 不在侧栏列表里，叫不醒，只能留言。</span>'
+          : (opts.offline
+              ? '<br><span style="color:#e0a44a">这个窗口现在不在线 —— 留言会存着，也可以顺手把他叫起来。</span>'
+              : ''));
+  } else {
+    target = "贴到公共板（所有窗口都看得到）";
+  }
+  // 「叫起来」开关：用户要的原话是「能做到激活未开启的对话这个功能」。
+  // 归档的不给勾 —— 宿主 ArchivedSessionGate 会拦，勾了也是假成功。
+  var wakeRow = '';
+  if(!isBoard){
+    if(archived){
+      wakeRow = '<div class="mh" style="display:flex;gap:7px;align-items:flex-start;margin:-2px 0 10px;opacity:.8">'
+        + '<input type="checkbox" disabled style="width:auto;margin:2px 0 0;flex:none">'
+        + '<span>归档的会话叫不起来（宿主会拦），只能留言；等他恢复了第一轮就会看到。</span></div>';
+    } else {
+      wakeRow = '<label class="mh" style="display:flex;gap:7px;align-items:flex-start;margin:-2px 0 10px;cursor:pointer">'
+        + '<input type="checkbox" id="mailWake" checked style="width:auto;margin:2px 0 0;flex:none">'
+        + '<span>顺便把他叫起来（会让他立刻跑一轮，花一次模型调用）</span></label>';
+    }
+  }
+  m.innerHTML='<div class="box">'
+    + '<h3>送信</h3><div class="mh">'+target+'</div>'
+    + (manual?'<input id="mailTo" placeholder="session-01234567-… 或前 8 位" autocomplete="off">':'')
+    + wakeRow
+    + '<textarea id="mailBody" rows="4" placeholder="写点啥…"></textarea>'
+    + '<div class="row"><button class="wbtn" id="mailCancel">算了</button>'
+    + '<button class="wbtn" id="mailOk">发出</button></div></div>';
+  document.body.appendChild(m);
+  var ta=document.getElementById("mailBody");
+  var ti=manual?document.getElementById("mailTo"):null;
+  try{ (ti||ta).focus() }catch(e){}
+  function close(){ if(m&&m.parentNode) m.parentNode.removeChild(m); }
+  document.getElementById("mailCancel").onclick=close;
+  m.onclick=function(e){ if(e.target===m) close(); };
+  document.getElementById("mailOk").onclick=function(){
+    var body=(ta.value||"").trim();
+    if(!body){ ta.style.borderColor="#e05555"; ta.focus(); return; }
+    var dst=manual?((ti.value||"").trim()):(to||"board");
+    if(manual && !dst){ ti.style.borderColor="#e05555"; ti.focus(); return; }
+    var wakeChk=document.getElementById("mailWake");
+    var wantWake = wakeChk ? !!wakeChk.checked : false;
+    fetch("/dsh-memory/mail-send",{method:"POST",credentials:"same-origin",
+      headers:{"content-type":"application/json","x-dsh-memory-panel":"1"},
+      body:JSON.stringify({to:dst,body:body,wake:wantWake})})
+      .then(function(r){return r.json()})
+      .then(function(d){
+        if(d&&d.ok===false){ alert("没发出去："+(d.error||"未知")); return; }
+        close(); winFetch();
+        // 回执按后端 wake 分流：叫醒了 / 只能留言 / 归档叫不醒 / 叫失败，四种说法不一样，
+        // 含糊成一句「已发出」会让用户以为对方已经动了。
+        var wv = (d && d.wake) || "off";
+        var who = (d&&d.to)||toName||to||"";
+        var msg = ((wv==="woken") ? "已发出" : "已留言")
+          + (who?"给「"+who+"」":"") + "（#"+(d&&d.id||"?")+"）";
+        if(wv==="woken"){
+          msg += (d&&d.online) ? " · 他正在跑，这条已经进他的收件箱" : " · 已经把他叫起来了";
+        } else if(wv==="archived"){
+          msg += " · 归档的会话叫不醒，等他恢复后第一轮会看到";
+        } else if(wv==="offline"){
+          msg += " · 扫不到这个会话，等它上线会看到";
+        } else if(wv==="failed"){
+          var why = String((d&&d.wakeError)||"").slice(0,60);
+          msg += " · 留言存好了，叫他没成功" + (why?("（"+why+"）"):"") + "，他上线会看到";
+        } else {
+          msg += " · 他上线第一轮就会看到";
+        }
+        mailToast(msg);
+      }).catch(function(e){ alert("没发出去："+e); });
+  };
+  // Ctrl+Enter 直接发，省一次点击
+  ta.onkeydown=function(e){
+    if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){ e.preventDefault(); document.getElementById("mailOk").click(); }
+  };
+}
+
+// 右下角轻提示：3.6 秒自己消失。发完得有个明确回执，别让用户盯着关掉的弹窗猜。
+function mailToast(text){
+  var old=document.getElementById("mailToast");
+  if(old&&old.parentNode) old.parentNode.removeChild(old);
+  var t=document.createElement("div");
+  t.id="mailToast"; t.textContent=text;
+  t.style.cssText="position:fixed;right:22px;bottom:22px;z-index:9999;padding:10px 14px;border-radius:9px;"
+    +"background:rgba(26,34,48,.97);color:#e8eef7;font-size:12.5px;line-height:1.5;max-width:420px;"
+    +"box-shadow:0 8px 24px rgba(0,0,0,.5);border:1px solid rgba(120,150,190,.45);"
+    +"opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s";
+  document.body.appendChild(t);
+  requestAnimationFrame(function(){ t.style.opacity="1"; t.style.transform="translateY(0)" });
+  setTimeout(function(){
+    t.style.opacity="0";
+    setTimeout(function(){ if(t.parentNode) t.parentNode.removeChild(t) },260);
+  },3600);
+}
+
+function winFetch(){
+  var box=document.getElementById("winlist"); if(!box) return;
+  get("/dsh-memory/windows").then(function(d){
+    var w=(d&&d.windows)||[], m=(d&&d.mails)||[];
+    var listed=(d&&d.listed)||[], archived=(d&&d.archived)||[], cnt=(d&&d.counts)||{};
+    var run=0; for(var i=0;i<w.length;i++) if(w[i].status==="running") run++;
+
+    // 四色：绿=在动 / 黄=等人 / 灰=没动 / 红=异常
+    function look(st){
+      if(st==="running") return {c:"#5ad2a0", t:"在活动", bg:"rgba(90,210,160,.16)"};
+      if(st==="blocked") return {c:"#e0a44a", t:"等问题", bg:"rgba(224,164,74,.16)"};
+      if(st==="idle")    return {c:"#7d8fa8", t:"没活动", bg:"rgba(125,143,168,.16)"};
+      return {c:"#e05555", t:"异常", bg:"rgba(224,85,85,.16)"};
+    }
+
+    var h='<div class="muted" style="margin-bottom:8px">在活动 '+run+' 个 · 在列表里 '+(cnt.listed||0)+' 个 · 已归档 '+(cnt.archived||0)+' 个</div>';
+
+    // 第一档：正在跑（卡片）
+    if(!w.length){
+      h += '<div class="muted">本进程里还没登记到窗口 —— 各会话发一句话就会出现在这里。</div>';
+    } else {
+      h += '<div class="wgrid">';
+      for(var i=0;i<w.length;i++){
+        var x=w[i], L=look(x.status);
+        var prog = (x.turn!=null) ? ("第 "+x.turn+" 轮"+(x.step!=null?" 第 "+x.step+" 步":"")) : "轮次未知";
+        h += '<div class="wcard" style="border-color:'+L.c+'55">'
+           + '<div class="wt"><span class="wdot" style="background:'+L.c+';box-shadow:0 0 8px '+L.c+'"></span>'
+           + '<b>'+esc(x.short)+'</b>'
+           + '<span class="wtag" style="color:'+L.c+';background:'+L.bg+'">'+L.t+'</span></div>'
+           + '<div class="wsub">'+esc(x.wsName||"")+' · '+prog+'</div>'
+           + '<div class="wfoot"><span>'+fmtAgo(x.ago)+'</span>'
+           + '<button class="wbtn" data-mail="'+esc(x.short)+'" data-name="'+esc(x.short)+'" data-off="0" data-arch="0">送信</button></div>'
+           + '</div>';
+      }
+      h += '</div>';
+    }
+
+    // 第二档：在列表但没在跑（也是卡片，灰色）
+    if(listed.length){
+      h += '<div class="muted" style="margin:16px 0 8px">在列表里、但没在跑 · '+listed.length+' 个</div><div class="wgrid">';
+      for(var k=0;k<listed.length;k++){
+        var y2=listed[k];
+        h += '<div class="wcard" style="border-color:rgba(125,143,168,.35)">'
+           + '<div class="wt"><span class="wdot" style="background:#7d8fa8"></span><b>'+esc(y2.short)+'</b>'
+           + '<span class="wtag" style="color:#7d8fa8;background:rgba(125,143,168,.16)">没活动</span></div>'
+           + '<div class="wsub">'+esc(y2.ws||"")+'</div>'
+           + '<div class="wfoot"><span>'+fmtAgo(y2.ago)+'</span>'
+           + '<button class="wbtn" data-mail="'+esc(y2.short)+'" data-name="'+esc(y2.short)+'" data-off="1" data-arch="0">送信</button></div>'
+           + '</div>';
+      }
+      h += '</div>';
+    }
+
+    // 第三档：已归档（默认收起）
+    if(archived.length){
+      h += '<div style="margin:16px 0 8px;cursor:pointer" id="archToggle">'
+         + '<span class="muted">▸ 已归档 / 不在侧栏列表里 · '+archived.length+' 个（灰=归档叫不醒，黄=不在列表但能叫起来）</span></div>'
+         + '<div id="archBody" style="display:none"></div>';
+    }
+    box.innerHTML = h;
+    ustLoad();
+
+    // 送信按钮：走**事件委托**。已归档那一档是展开时才生成的，
+    // 一次性给现有按钮挂 onclick 会漏掉它（改动前归档卡片压根没有送信按钮）。
+    box.onclick=function(ev){
+      var el = ev.target && ev.target.closest ? ev.target.closest("[data-mail]") : null;
+      if(!el) return;
+      ev.stopPropagation();
+      mailModal(el.getAttribute("data-mail"), el.getAttribute("data-name"),
+        {offline: el.getAttribute("data-off")==="1",
+         archived: el.getAttribute("data-arch")==="1"});
+    };
+
+    var tg=document.getElementById("archToggle"), ab=document.getElementById("archBody");
+    if(tg&&ab){
+      var opened=false, built=false;
+      tg.onclick=function(){
+        opened=!opened;
+        if(opened&&!built){
+          var ah='<div class="wgrid">';
+          for(var m2=0;m2<archived.length;m2++){
+            var z=archived[m2];
+            // 这一档里两种东西：真归档（叫不醒）/ 只是不在侧栏列表（宿主能冷恢复，叫得醒）
+            var zArch = !!z.archived;
+            var zTag = zArch ? "已归档" : "不在列表";
+            var zCol = zArch ? "#7d8fa8" : "#a8906a";
+            var zBg = zArch ? "rgba(125,143,168,.14)" : "rgba(168,144,106,.16)";
+            ah += '<div class="wcard" style="border-color:rgba(90,100,120,.3);opacity:.75">'
+                + '<div class="wt"><span class="wdot" style="background:#5a6478"></span><b>'+esc(z.short)+'</b>'
+                + '<span class="wtag" style="color:'+zCol+';background:'+zBg+'">'+zTag+'</span></div>'
+                + '<div class="wsub">'+esc(z.ws||"")+'</div>'
+                + '<div class="wfoot"><span>'+fmtAgo(z.ago)+'</span>'
+                + '<button class="wbtn" data-mail="'+esc(z.short)+'" data-name="'+esc(z.short)+'" data-off="1" data-arch="'+(zArch?1:0)+'">送信</button></div></div>';
+          }
+          ah += '</div>';
+          ab.innerHTML=ah; built=true;
+        }
+        ab.style.display=opened?"block":"none";
+        tg.firstChild.textContent=(opened?"▾ ":"▸ ")+"已归档 / 不在侧栏列表里 · "+archived.length+" 个（灰=归档叫不醒，黄=不在列表但能叫起来）";
+      };
+    }
+
+    // 信箱
+    var mbox=document.getElementById("maillist"); if(!mbox) return;
+    var mh='<div class="muted" style="margin:18px 0 8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">'
+         + '<span>信箱 · '+m.length+' 条</span>'
+         + '<button class="wbtn" id="mailAny">发给任意窗口</button>'
+         + '<button class="wbtn" id="mailBoard">写一条贴公共板</button></div>';
+    if(!m.length){ mh+='<div class="muted">还没有留言。模型那边用 memory_mail 发；也可以点上面两个按钮 —— 不在线的窗口照样能发。</div>'; }
+    for(var j=0;j<m.length;j++){
+      var y=m[j];
+      var tag = y.kind==="board"
+        ? "公共板"
+        : ("→ "+esc(y.to||"")+(y.toOnline?"":' <span style="color:#e0a44a">· 不在线</span>'));
+      mh += '<div class="mcard'+(y.read?"":" unread")+'">'
+          + '<div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:13px">'
+          + '<b>#'+y.id+'</b><span class="muted">'+tag+'</span>'
+          + '<span class="muted">「'+esc(y.from)+'」</span>'
+          + '<span class="muted" style="margin-left:auto">'+fmtAgo(y.ago)+(y.read?"":" · 未读")+'</span></div>'
+          + '<div style="margin-top:5px;white-space:pre-wrap;font-size:13px">'+esc(y.body)+'</div></div>';
+    }
+    mbox.innerHTML = mh;
+    var mbd=document.getElementById("mailBoard");
+    if(mbd) mbd.onclick=function(){ mailModal(null,null); };
+    // 手填收件人：目标完全扫不到（换过机器、刚建还没登记、id 只在别的地方有）时用
+    var many=document.getElementById("mailAny");
+    if(many) many.onclick=function(){ mailModal(null,null,{manual:true}); };
+  }).catch(function(e){
+    box.innerHTML = '<div class="muted">读取失败：'+esc((e&&e.message)||e)+'</div>';
+  });
+}
+
+(function bindTabs(){
+  var tabs=document.querySelectorAll("#tabs .tab");
+  for(var i=0;i<tabs.length;i++){(function(el){
+    el.onclick=function(){ showTab(el.getAttribute("data-t")) };
+  })(tabs[i])}
+})();
+// 搜索前先回到资料库页（现在搜索和时间线是同一页，这个函数留着只为兼容调用）
+function tlClose(){
+  // 🛑 2026-12-15（审计）：原来 tlClose 调 showTab("library") → 又触发 tlFetch ⇒
+  //    「✕ 收起」= 重新拉一遍时间线，永远收不起来。收起就只清时间线输出。
+  var o=document.getElementById("out");
+  if(o)o.innerHTML='<div class="muted">时间轴已收起。在上面输入关键词可以检索资料。</div>';
+  var bd=document.getElementById("bamdetail"); if(bd)bd.innerHTML="";
+}
+// 皮肤控件在概览页：换肤 / 调主色，存 localStorage
+function bindSkin(){
+  var th = document.getElementById('tltheme');
+  var ac = document.getElementById('tlaccent');
+  if (th) {
+    try { th.value = localStorage.getItem('dsh_mem_theme') || 'deep' } catch(e) {}
+    th.onchange = function(){
+      try { localStorage.setItem('dsh_mem_theme', th.value) } catch(e) {}
+      var a = null; try { a = localStorage.getItem('dsh_mem_accent') } catch(e) {}
+      memApplyTheme(th.value, a || '');
+      // 背景图的遮罩色是主题变量，换皮肤得重铺一次，否则图还压着旧主题的遮罩
+      try {
+        var bg = localStorage.getItem('dsh_mem_bg');
+        if (bg) memApplyBg(bg);
+      } catch(e) {}
+    };
+  }
+  if (ac) {
+    try {
+      var sa = localStorage.getItem('dsh_mem_accent');
+      var kk = localStorage.getItem('dsh_mem_theme') || 'deep';
+      ac.value = sa || (MEM_THEMES[kk] && MEM_THEMES[kk].accent) || '#5b7aab';
+    } catch(e) {}
+    ac.oninput = function(){
+      document.documentElement.style.setProperty('--mem-accent', ac.value);
+      try { localStorage.setItem('dsh_mem_accent', ac.value) } catch(e) {}
+    };
+  }
+}
+
+// 预置背景（2026-12-07）：需求：不要去网上扒，你自己随便做一点，可以做些渐变的。
+// 全部用 canvas 现画：一层主渐变 + 几团柔光斑 + 一层细噪点，画完转 JPEG。
+
+/* 这张位置留给「用户自己放的背景图」：把图片存进 localStorage 的 dsh_mem_bg
+   即可生效（面板上的「背景图」按钮就是干这个的）。本机用过的那张私有素材
+   没有进仓库，源码里不留 base64，谁要自己的图就用那个按钮选一张。 */
+
+var MEM_BG_KINDS = [
+  {k:'nebula', cn:'星云', c1:'#0d1424', c2:'#1a1030', c3:'#3b2550', spot:'#5a3a7a'},
+  {k:'aurora', cn:'极光', c1:'#07211f', c2:'#0f3240', c3:'#173a58', spot:'#2a7a7a'},
+  {k:'warm',   cn:'暖阳', c1:'#2a120c', c2:'#4a1f12', c3:'#6e3118', spot:'#b0622a'},
+  {k:'ocean',  cn:'深海', c1:'#06121f', c2:'#0a2035', c3:'#0f3350', spot:'#1a6a8a'},
+  {k:'sakura', cn:'樱夜', c1:'#1c0a14', c2:'#2e1222', c3:'#451a30', spot:'#8a3a62'},
+  {k:'ink',    cn:'墨金', c1:'#08080b', c2:'#0f0f14', c3:'#16161e', spot:'#6a5a2a'}
+];
+function memGenBg(spec){
+  var W = 1200, H = 800;
+  var cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  var g = cv.getContext('2d');
+  var gr = g.createLinearGradient(0, 0, W, H);
+  gr.addColorStop(0, spec.c1); gr.addColorStop(0.55, spec.c2); gr.addColorStop(1, spec.c3);
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  // 三五团柔光，位置固定（避免每次刷新画面不一样）
+  var seeds = [[0.22,0.28,260],[0.74,0.62,320],[0.52,0.14,200],[0.86,0.2,180],[0.14,0.78,220]];
+  seeds.forEach(function(sp){
+    var cx = sp[0]*W, cy = sp[1]*H, r = sp[2];
+    var rg = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+    rg.addColorStop(0, spec.spot + '55');
+    rg.addColorStop(1, spec.spot + '00');
+    g.fillStyle = rg;
+    g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
+  });
+  // 细噪点，压掉渐变的塑料感
+  for (var i = 0; i < 900; i++) {
+    g.fillStyle = 'rgba(255,255,255,' + (Math.random()*0.035) + ')';
+    g.fillRect(Math.random()*W, Math.random()*H, 1.5, 1.5);
+  }
+  return cv.toDataURL('image/jpeg', 0.86);
+}
+
+// 背景图：选一张铺整页（缩到 1920 宽再存，localStorage 只有 5MB）
+function memApplyBg(url){
+  var img = document.getElementById('mem-bg-layer');
+  var veil = document.getElementById('mem-bg-veil');
+  if (!img) {
+    img = document.createElement('img');
+    img.id = 'mem-bg-layer';
+    document.body.insertBefore(img, document.body.firstChild);
+  }
+  if (!veil) {
+    veil = document.createElement('div');
+    veil.id = 'mem-bg-veil';
+    document.body.insertBefore(veil, document.body.firstChild);
+  }
+  if (!url) {
+    img.removeAttribute('src');
+    img.style.display = 'none';
+    veil.style.display = 'none';
+    document.body.removeAttribute('data-hasbg');
+    return;
+  }
+  img.src = url;
+  img.style.display = 'block';
+  veil.style.display = 'block';
+  document.body.setAttribute('data-hasbg', '1');
+}
+// 从插件配置的 userBgPath 取私有背景图。
+// 好处：图在后端，不依赖浏览器存储 —— 换端口/清缓存/换浏览器都不会丢。
+// 没配或文件不在 → 404 → 静默忽略，继续用内置渐变预设。
+function memFetchUserBg(){
+  try {
+    fetch('/dsh-memory/user-bg', { headers: { 'x-dsh-memory-panel': '1' } })
+      .then(function(r){ return r.ok ? r.blob() : null })
+      .then(function(b){
+        if (!b) return;
+        memApplyBg(URL.createObjectURL(b));
+      })
+      .catch(function(){});
+  } catch(e) {}
+}
+
+function memBindBg(){
+  var f = document.getElementById('bgfile');
+  var btn = document.getElementById('bgbtn');
+  var clr = document.getElementById('bgclear');
+  if (btn && f) btn.onclick = function(){ f.click() };
+  if (f) f.onchange = function(){
+    var file = this.files && this.files[0];
+    if (!file) return;
+    var fr = new FileReader();
+    fr.onload = function(){
+      var im = new Image();
+      im.onload = function(){
+        var sc = Math.min(1, 1920 / im.width);
+        var cv = document.createElement('canvas');
+        cv.width = Math.round(im.width * sc);
+        cv.height = Math.round(im.height * sc);
+        cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+        var data = cv.toDataURL('image/jpeg', 0.82);
+        try { localStorage.setItem('dsh_mem_bg', data) }
+        catch(e) { alert('这张图太大，存不进浏览器（换个小的或清晰度低点的）'); return }
+        memApplyBg(data);
+      };
+      im.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+    this.value = '';
+  };
+  if (clr) clr.onclick = function(){
+    try { localStorage.removeItem('dsh_mem_bg') } catch(e) {}
+    memApplyBg('');
+  };
+  // 预置色块
+  var sw = document.getElementById('bgsw');
+  if (sw) {
+    sw.innerHTML = '';
+    MEM_BG_KINDS.forEach(function(sp){
+      var b = document.createElement('button');
+      b.className = 'bgchip';
+      b.title = sp.cn;
+      b.style.background = 'linear-gradient(140deg,' + sp.c1 + ',' + sp.c3 + ')';
+      b.onclick = function(){
+        var url = memGenBg(sp);
+        try { localStorage.setItem('dsh_mem_bg', url) } catch(e) {}
+        memApplyBg(url);
+      };
+      sw.appendChild(b);
+    });
+  }
+  try {
+    var saved = localStorage.getItem('dsh_mem_bg');
+    // 浏览器里存过（用户自己点按钮选的）优先；没有就去后端取配置好的那张
+    if (saved) memApplyBg(saved);
+    else memFetchUserBg();
+  } catch(e) { memFetchUserBg() }
+}
+
+function memBindBtnOp(){
+  var r = document.getElementById('btnop');
+  if (!r) return;
+  try { var v = localStorage.getItem('dsh_mem_btnop'); if (v !== null) r.value = v } catch(e) {}
+  var fn = function(){
+    memApplyBtnAlpha(Number(r.value));
+    try { localStorage.setItem('dsh_mem_btnop', r.value) } catch(e) {}
+  };
+  r.oninput = fn;
+  fn();
+}
+
+// 面板透明：一个滑块同时管卡片底色和背景图遮罩
+function memBindPanelOp(){
+  var r = document.getElementById('panelop');
+  if (!r) return;
+  try { var v = localStorage.getItem('dsh_mem_panelop'); if (v !== null) r.value = v } catch(e) {}
+  var fn = function(){
+    memApplyPanelAlpha(Number(r.value));
+    try { localStorage.setItem('dsh_mem_panelop', r.value) } catch(e) {}
+  };
+  r.oninput = fn;
+  fn();
+}
+
+// ── 版本与检查更新（2026-12-07）────────────────────────────────────────
+// 这里的「更新」只指一件事：**发布版有没有比手上新的**。
+// 顺手把「改了代码没重启」也标出来，因为那个坑踩过太多次。
+function memShowVersion(){
+  var el = document.getElementById('verTxt');
+  if (!el) return;
+  get('/dsh-memory/version').then(function(v){
+    var s = 'v' + (v.version || '?');
+    if (v.mtime) {
+      var t = new Date(v.mtime);
+      s += ' · 代码 ' + (t.getMonth()+1) + '/' + t.getDate() + ' ' +
+           String(t.getHours()).padStart(2,'0') + ':' + String(t.getMinutes()).padStart(2,'0');
+    }
+    if (v.stale) s += ' <b class="stale">⚠️ 改过没重启</b>';
+    if (v.pubVersion && v.pubVersion !== v.version)
+      s += ' <b>· 本地发布版 ' + esc(v.pubVersion) + '</b>';
+    el.innerHTML = s;
+  }).catch(function(){ el.textContent = 'v? （版本接口还没生效，重启后可用）' });
+}
+function memBindVersion(){
+  var btn = document.getElementById('verCheck');
+  if (!btn) return;
+  btn.onclick = function(){
+    var el = document.getElementById('verTxt');
+    if (btn.disabled) return;
+    btn.disabled = true; btn.textContent = '查…';
+    get('/dsh-memory/update-check', 15000).then(function(r){
+      btn.disabled = false; btn.textContent = '检查更新';
+      if (r.error) { el.innerHTML = '连不上 GitHub：' + esc(r.error); return }
+      if (r.newer) {
+        el.innerHTML = '<b class="up">🎉 有新版 ' + esc(r.latest) + '</b>' +
+          '（手上 ' + esc(r.local) + '）';
+      } else {
+        el.innerHTML = 'v' + esc(r.local) + ' 已是最新' +
+          (r.latest ? '（远端 ' + esc(r.latest) + '）' : '');
+      }
+    }).catch(function(e){
+      btn.disabled = false; btn.textContent = '检查更新';
+      el.innerHTML = '检查失败：' + esc(e.message);
+    });
+  };
+  memShowVersion();
+}
+
+function load(){bindSkin();memBindBg();memBindBtnOp();memBindPanelOp();memBindVersion();get("/dsh-memory/stats").then(renderStats).catch(function(e){
+$("#stats").innerHTML='<div class="err">统计失败：'+esc(e.message)+'</div>'});
+loadPlans();
+// 🆕 2026-12-07：概览太空旷，补一块「最近更新」——一眼看到"上次动过什么"
+get("/dsh-memory/recent?n=8").then(renderRecent).catch(function(){})}
+function renderRecent(d){
+var box=$("#recent");if(!box)return;
+var hits=(d&&(d.hits||d.items))||[];
+if(!hits.length){box.innerHTML='';return}
+var h='<div class="ph">🕘 最近更新 <span class="muted" style="font-weight:400">· '+hits.length+' 条</span></div>';
+hits.forEach(function(x){
+var t=(x.title||x.content||'(无标题)');
+if(t.length>60)t=t.slice(0,60)+'…';
+var when='';
+if(x.at||x.updated_at){var dt=new Date(x.at||x.updated_at);
+  when=dt.getMonth()+1+'/'+dt.getDate()+' '+String(dt.getHours()).padStart(2,'0')+':'+String(dt.getMinutes()).padStart(2,'0')}
+h+='<div class="planrow" data-id="'+esc(x.id)+'" data-level="'+esc(x.level||'')+'" title="点一下打开编辑器，可直接改"><div class="ptop">'+
+  '<span class="tlv">'+esc(x.level||'')+(cnOf(x.level)?' <b>'+cnOf(x.level)+'</b>':'')+'</span>'+
+  (x.category?'<span class="tlc">'+esc(x.category)+(cnOf(x.category)?' <b>'+cnOf(x.category)+'</b>':'')+'</span>':'')+
+  '<span class="pttl">'+esc(t)+'</span>'+
+  '<span class="muted" style="font-size:11px;white-space:nowrap">'+esc(when)+'</span></div>'+
+  (x.project?'<div class="pleft muted">'+esc(x.project)+'</div>':'')+'</div>'});
+box.innerHTML=h;
+// 点一条直接打开编辑器改（原来点一下是去搜它，多绕一步）
+var rows=box.querySelectorAll(".planrow");
+for(var i=0;i<rows.length;i++){(function(el){
+el.style.cursor="pointer";
+el.onclick=function(){
+  openEditor({ id: el.getAttribute("data-id"), level: el.getAttribute("data-level") })
+}
+})(rows[i])}
+}
+// 方案进度：只列没做完的，一眼看到卡在哪
+// ========== 分区 5/8：方案与任务清单 ==========
+// 勾选进度、收档。
+
+// ── 2026-12-07：方案的「读正文 / 解析清单 / 写回」全放前端 ──────────────────
+// 为什么绕开 /dsh-memory/plans/action：panel.html 每次请求都重新读盘，改完刷新
+// 就生效；而 index.js 里新加的接口要重启才加载。所以勾选和新建全走**旧进程里
+// 早就有**的三个接口：
+//     GET  /dsh-memory/entry?id=&level=   → 拿一条的全文（content）
+//     POST /dsh-memory/item/update        → 部分更新，只传 content 不动别的字段
+//     POST /dsh-memory/item/add           → 建一条（level=branch, category=plan）
+// 好处：重启前后行为完全一样，不用记「现在能点不能点」。
+// ⚠️ planParse / planSetDone 的正则必须和后端 index.js 的 planAllItems /
+//    planToggle 一致 —— 改一边就得同步改另一边，否则面板上勾了、工具那边查不到。
+function planParse(text){
+var out=[],lines=String(text||"").split("\n");
+for(var i=0;i<lines.length;i++){
+  var m=lines[i].match(/^[ \t]*[-*][ \t]*\[([ xX])\][ \t]*(\S.*)$/);
+  if(!m)continue;
+  var raw=m[2].trim();
+  var noteM=raw.match(/〔([^〕]*)〕/);
+  var item=raw.replace(/\s*〔[^〕]*〕\s*$/,"").replace(/\*\*/g,"")
+    .replace(/`/g,"").replace(/\s+/g," ").trim();
+  if(!item)continue;
+  out.push({item:item,done:/[xX]/.test(m[1]),line:i,note:noteM?noteM[1].trim():""});
+}
+return out}
+
+// 按**行号**改勾选状态。后端 planToggle 是按「文本包含」匹配的，这里不用它：
+// 清洗过的文本（空格压成一个、去掉 ** 和反引号）未必还在原文里，真撞上就匹配
+// 不到；行号从 planParse 里带出来，唯一且准确。
+function planSetDone(text,line,wantDone){
+var lines=String(text||"").split("\n");
+if(!(line>=0)||line>=lines.length)return {ok:false,reason:"行号对不上，列表可能过期了，刷新一下"};
+var m=lines[line].match(/^([ \t]*[-*][ \t]*)\[([ xX])\]([\s\S]*)$/);
+if(!m)return {ok:false,reason:"这一行不是勾选项（正文可能被改过），刷新一下"};
+lines[line]=m[1]+(wantDone?"[x]":"[ ]")+m[3];
+return {ok:true,text:lines.join("\n")}}
+
+// 显示已完成方案的开关（默认关）。
+// 🛑 必须定义在模块级 —— 写进 renderPlans 内部就成了「每次渲染重置成 false」，
+//    点一下按钮先变 true、渲染时又被 `var PLAN_ALL=false` 打回原样（踩过）。
+// 为什么要有这个：勾掉最后一项的方案会被下面那个 filter 滤掉，手滑一下就从界面
+// 消失，连「取消勾选」的入口都断了。
+var PLAN_ALL=false;
+// 每份方案的「展开全部」状态：planId → true。
+// 为什么要有：折叠成 8 项时，底下几十项既看不到也勾不了（需求：清单几十项时要能折叠）。
+var PLAN_OPEN={};
+// 拉方案列表 → 每份再拉一次正文 → 前端自己算进度 → 交给 renderPlans。
+// 进度在这里重算：旧进程返回的 done/total 和前端解析结果必须一致，不一致时
+// 以正文为准 —— 数据源只有一份，别让两个算法打架。
+function loadPlans(){
+get("/dsh-memory/plans").then(function(d){
+  var ps=(d&&d.plans)||[];
+  var jobs=ps.map(function(p){
+    return get("/dsh-memory/entry?id="+encodeURIComponent(p.id)+"&level=branch")
+      .then(function(e){
+        if(!e||!e.entry)return;
+        p._content=e.entry.content||"";
+        p.items=planParse(p._content);
+        var dd=0,k;
+        for(k=0;k<p.items.length;k++)if(p.items[k].done)dd++;
+        p.done=dd;p.total=p.items.length;p.todo=p.items.length-dd;
+      }).catch(function(){});
+  });
+  Promise.all(jobs).then(function(){renderPlans(d)}).catch(function(){renderPlans(d)});
+}).catch(function(){})}
+
+function renderPlans(d){
+var box=$("#plans");if(!box)return;
+var ps=(d&&d.plans)||[];
+var doneps=ps.filter(function(p){return p.total>0&&p.todo===0});
+var act=PLAN_ALL?ps:ps.filter(function(p){return !(p.total>0&&p.todo===0)});
+var leftN=ps.filter(function(p){return !(p.total>0&&p.todo===0)}).length;
+var h='<div class="ph">📋 方案 <span class="muted" style="font-weight:400">· '+leftN+' 个没做完'+
+  (doneps.length?'，'+doneps.length+' 个已完成':'')+'</span>'+
+  '<button class="mbtn" id="newplan" style="float:right">＋新方案</button>'+
+  (doneps.length?'<button class="mbtn" id="planshowall" style="float:right;margin-right:6px">'+
+    (PLAN_ALL?'隐藏已完成':'显示已完成')+'</button>':'')+
+  '</div>';
+// 内联新建表单（iframe 里 prompt() 会被静默拒绝，不能用它）
+h+='<div id="npbox" style="display:none;margin:0 0 10px">'+
+   '<input id="nptitle" placeholder="新方案标题，例：压缩链路重做" style="width:70%">'+
+   '<button class="mbtn" id="npok" style="margin-left:6px">建</button>'+
+   '<button class="mbtn" id="npcancel" style="margin-left:4px">取消</button>'+
+   '<span class="muted" id="npmsg" style="margin-left:8px;font-size:11.5px"></span></div>';
+if(act.length===0)h+='<div class="muted" style="font-size:11.5px">没有进行中的方案</div>';
+act.slice(0,5).forEach(function(p){
+var pct=p.total>0?Math.round(p.done/p.total*100):0;
+var allDone=(p.total>0&&p.todo===0);
+h+='<div class="planrow" data-id="'+esc(p.id)+'"><div class="ptop">';
+h+='<span class="pttl'+(allDone?' pdone':'')+'" data-seek="1" title="点它去搜这个方案的正文">'+esc(p.title||'(无标题)')+'</span>';
+h+='<span class="pnum">'+p.done+'/'+p.total+'</span></div>';
+h+='<div class="pbar"><i style="width:'+pct+'%"></i></div>';
+// 逐项勾选：面板上直接勾，不必走工具。
+// 排序：**没做完的排前面**（同状态内保持原行序）—— 几十项的清单折叠成 8 项时，
+// 前 8 项若全是已勾完的，人打开只看得到"做完的"，真正要干的都压在折叠里。
+// ⚠️ 这里只改渲染顺序，data-pl 带的仍是原文行号，写回不受影响。
+var its=(p.items||[]).slice().sort(function(a,b){
+  if(a.done===b.done)return a.line-b.line;
+  return a.done?1:-1;
+});
+var shown=PLAN_OPEN[p.id]?its.length:8;
+its.slice(0,shown).forEach(function(it){
+h+='<div class="pchk"><label><input type="checkbox" data-pid="'+esc(p.id)+'" data-pl="'+it.line+'"'+
+  (it.done?' checked':'')+'><span'+(it.done?' class="pdone"':'')+'>'+esc(it.item)+'</span></label></div>'});
+// 展开 / 收起：原来只有一句「…还有几十项」，那 39 项既看不到也勾不了
+if(its.length>shown){
+  h+='<button class="mbtn" data-expand="'+esc(p.id)+'" style="font-size:11px;margin:4px 0">'+
+    '展开全部（共 '+its.length+' 项，还有 '+(its.length-shown)+' 项）</button>';
+}else if(its.length>8){
+  h+='<button class="mbtn" data-expand="'+esc(p.id)+'" style="font-size:11px;margin:4px 0">收起（只看前 8 项）</button>';
+}
+if(p.left&&p.left.length)h+='<div class="pleft muted">下一步：'+esc(p.left[0])+'</div>';
+h+='</div>'});
+if(act.length>5)h+='<div class="muted" style="font-size:11.5px">…还有 '+(act.length-5)+' 个</div>';
+box.innerHTML=h;
+// 点标题 → 搜它
+var tts=box.querySelectorAll('[data-seek]');
+for(var i=0;i<tts.length;i++){(function(el){
+el.onclick=function(){var qi=$("#q");if(!qi)return;qi.value=el.textContent;showTab("library",{skipTimeline:true});search()}
+})(tts[i])}
+// 提示要**就地可见**：勾选失败时复选框会回弹，但不回弹又不等于存成功 ——
+// 一定要有一句话告诉人「没改成」，否则就是静默失败。
+// 注意 showMsg 是 openEditor 里的局部函数，这里用不了，得自己来。
+function planMsg(text){
+var box=$("#plans");if(!box)return;
+var el=document.getElementById("planmsg");
+if(!el){
+  el=document.createElement("div");el.id="planmsg";el.className="err";
+  el.style.cssText="font-size:12px;margin:4px 0";
+  box.insertBefore(el,box.firstChild);
+}
+el.textContent=text;
+clearTimeout(planMsg._t);
+planMsg._t=setTimeout(function(){if(el&&el.parentNode)el.parentNode.removeChild(el)},6000);
+}
+// 「显示已完成 / 隐藏已完成」开关
+var psa=$("#planshowall");
+if(psa)psa.onclick=function(){PLAN_ALL=!PLAN_ALL;loadPlans()};
+// 每份方案的「展开全部 / 收起」——状态存 PLAN_OPEN，勾选重建列表后仍然保持
+var exs=box.querySelectorAll("[data-expand]");
+for(var m=0;m<exs.length;m++){(function(b){
+b.onclick=function(e){
+  e.stopPropagation();
+  var pid2=b.getAttribute("data-expand");
+  PLAN_OPEN[pid2]=!PLAN_OPEN[pid2];
+  loadPlans();
+}})(exs[m])}
+// 勾选 → 立刻写库（走 /item/update，只改 content，其它字段一律不传）
+function reloadPlans(){loadPlans()}
+var cks=box.querySelectorAll('input[type=checkbox][data-pid]');
+for(var j=0;j<cks.length;j++){(function(cb){
+cb.onclick=function(e){e.stopPropagation()};
+cb.onchange=function(){
+var want=cb.checked;
+var pid=cb.getAttribute("data-pid");
+var cur=null,k;
+for(k=0;k<ps.length;k++)if(ps[k].id===pid){cur=ps[k];break}
+if(!cur||cur._content==null){cb.checked=!want;planMsg("没拿到这份方案的正文，刷新一下");return}
+var r=planSetDone(cur._content,Number(cb.getAttribute("data-pl")),want);
+if(!r.ok){cb.checked=!want;planMsg(r.reason);return}
+cb.disabled=true;
+post("/dsh-memory/item/update",{id:pid,level:"branch",content:r.text})
+.then(function(res){
+  if(!res||res.ok===false){
+    cb.checked=!want;cb.disabled=false;
+    planMsg("没改成："+((res&&res.error)||"未知"));
+    return;
+  }
+  loadPlans();
+}).catch(function(e){cb.checked=!want;cb.disabled=false;planMsg("失败："+e.message)})
+}})(cks[j])}
+// ＋新方案：内联表单 → POST /item/add（level=branch, category=plan）
+// force:true 是必须的：正文模板每份都一样，不跳过查重第二份就建不出来。
+var np=$("#newplan"),npbox=$("#npbox");
+if(np&&npbox)np.onclick=function(){
+npbox.style.display=(npbox.style.display==="none"?"":"none");
+if(npbox.style.display!=="none"){var t=$("#nptitle");if(t)t.focus()}};
+var npok=$("#npok");
+if(npok)npok.onclick=function(){
+var t=$("#nptitle"),msg=$("#npmsg");
+var title=t?t.value.trim():"";
+if(!title){if(msg)msg.textContent="先写个标题";return}
+npok.disabled=true;
+post("/dsh-memory/item/add",{
+  level:"branch",category:"plan",title:title,
+  content:"- [ ] 待补充第一步",project:"全局",force:true})
+.then(function(r){
+  npok.disabled=false;
+  if(!r||r.ok===false){if(msg)msg.textContent="没建成："+((r&&r.error)||"未知");return}
+  if(t)t.value="";npbox.style.display="none";if(msg)msg.textContent="";
+  loadPlans();
+}).catch(function(e){npok.disabled=false;if(msg)msg.textContent="失败："+e.message})
+};
+var npc=$("#npcancel");
+if(npc)npc.onclick=function(){npbox.style.display="none"};
+}
+var convBusy=false;
+// ========== 分区 6/8：搜索 ==========
+// 关键词检索 + 命中渲染 + 历史对话回看（convExpand）。
+function search(){var q=$("#q").value.trim();
+var conv=$("#convchk")&&$("#convchk").checked;
+if(!q&&!conv){var u="/dsh-memory/recent?n=15";
+  get(u).then(function(d){renderHits(d.hits)}).catch(function(e){
+  $("#out").innerHTML='<div class="err">检索失败：'+esc(e.message)+'</div>'});return}
+if(conv){
+  // 🛑 防连点：第一次建索引要十几秒，按钮不 disabled 的话用户必然会连点，
+  //    两路并发请求会各自触发一次重建（后端有单飞闸门兜着，但 UI 还是该挡住）。
+  if(convBusy)return;
+  convBusy=true;
+  var gbtn=$("#go");if(gbtn)gbtn.disabled=true;
+  var unfreeze=function(){convBusy=false;if(gbtn)gbtn.disabled=false};
+  // 历史对话检索：第一次或索引过期要建索引（约 15 秒），先把状态写出来
+  $("#out").innerHTML='<div class="muted">正在搜历史对话…（索引过期时要重建，约 15 秒）</div>';
+  var u2="/dsh-memory/conv-search?q="+encodeURIComponent(q||"")+"&k=15";
+  // 90 秒：首次全量建索引实测 16 秒，留足排队余量
+  get(u2,90000).then(function(d){
+    renderConvHits(d);unfreeze();
+  }).catch(function(e){
+    $("#out").innerHTML='<div class="err">历史对话检索失败：'+esc(e.message)+'</div>';unfreeze()});
+  return}
+var u3="/dsh-memory/search?q="+encodeURIComponent(q)+"&k=15"+
+  (($("#qarch")&&$("#qarch").checked)?"&status=all":"");
+get(u3).then(function(d){renderHits(d.hits)}).catch(function(e){
+$("#out").innerHTML='<div class="err">检索失败：'+esc(e.message)+'</div>'})}
+// 历史对话结果：每条带 session 尾号和消息序号，方便回原文
+function renderConvHits(d){
+  var st=d&&d.stats||{};
+  var s=$("#convstat");
+  if(s)s.textContent=st.msgs?("索引 "+st.msgs+" 条消息 / "+st.files+" 个会话"):"";
+  var hits=(d&&d.hits)||[];
+  if(!hits.length){$("#out").innerHTML='<div class="muted">历史对话里没找到这个说法</div>';return}
+  var h="";
+  for(var i=0;i<hits.length;i++){var r=hits[i];
+    var t=r.time?fmtLocalDT(r.time):"";
+    h+='<div class="hit"><div class="top">'+
+       '<span class="tag">'+esc(r.role)+'</span>'+
+       '<span class="score">'+esc(String(r.sid).slice(-8))+' · seq '+r.seq+' · '+esc(t)+'</span>'+
+       '</div><div class="body">'+esc(r.text)+'</div>'+
+       // v3：点开看前后几轮的完整原文（走 conv-read，不走全文搜）
+       '<div class="more" data-sid="'+esc(String(r.sid))+'" data-seq="'+r.seq+'">展开前后文 ▾</div>'+
+       '</div>'}
+  $("#out").innerHTML=h;
+  CUR=[];
+}
+// 展开某一条的上下文。再点一次收起。
+function convExpand(el){
+  if(el.getAttribute("data-seq")===null) return;   // 没有序号的出处（只有 sid）点不开上下文
+  var sid=el.getAttribute("data-sid"),seq=Number(el.getAttribute("data-seq"));
+  if(el.dataset.open==="1"){
+    // 🛑 2026-12-15（审计）：原来用 nextElementSibling.className==='convfull' 判断 ——
+    //    条目后面还有别的元素（比如 <span class="arch">）时就收不起来、再点还会插第二个块。
+    var pn=el.parentNode;
+    if(pn){var xs=pn.querySelectorAll(":scope > .convfull");for(var xi=0;xi<xs.length;xi++)xs[xi].remove();}
+    el.dataset.open="";el.textContent="展开前后文 ▾";return}
+  el.textContent="加载中…";
+  get("/dsh-memory/conv-read?sid="+encodeURIComponent(sid)+"&seq="+seq+"&before=3&after=3").then(function(d){
+    if(!d||!d.ok){el.textContent="取不到："+((d&&d.error)||"未知");return}
+    var box=document.createElement("div");box.className="convfull";
+    var lines=(d.window||[]).map(function(m){
+      var cur=(Number(m.seq)===seq);
+      var tm=m.time?fmtLocalDT(m.time):"";
+      return '<div class="cl'+(cur?" cur":"")+'"><span class="cseq">'+(cur?"▶":"")+' '+m.seq+'</span>'+
+             '<span class="cwho">'+esc(m.role)+'</span><span class="ctm">'+esc(tm)+'</span>'+
+             '<div>'+esc(m.text)+'</div></div>';
+    }).join("");
+    box.innerHTML=lines;
+    el.parentNode.insertBefore(box,el.nextSibling);
+    el.dataset.open="1";el.textContent="收起 ▴";
+  }).catch(function(e){el.textContent="失败："+e.message});
+}
+// 事件委托：结果里所有 .more 都走这里（重建 innerHTML 后不需要重新绑定）
+document.addEventListener("click",function(e){
+  var t=e.target;
+  if(t&&t.className==="more")convExpand(t);
+});
+// 🛑 搜索时**不要**再调 tlClose —— 它会 showTab("library") → 触发 tlFetch，
+//    两个异步请求同时往 #out 写，谁后到谁赢，搜索结果可能被时间线盖掉。
+function doSearch(){ search() }
+$("#go").onclick=doSearch;$("#q").onkeydown=function(e){if(e.key==="Enter")doSearch()};
+
+var CUR=[];
+function renderHits(list){
+  CUR=list||[];
+  var o=$("#out");
+  if(!CUR.length){o.innerHTML='<div class="muted">没有命中</div>';return}
+  var h="";
+  for(var i=0;i<CUR.length;i++){
+    var it=CUR[i];
+    // 层 + 分类一起显示（`detail/lesson`）：只给层的话，想筛「这个项目的教训」
+    // 还得一条条点开才知道分工。
+    // 但分类名一律转中文 —— 界面上不摆生英文（2026-11-21 审计 P1）。
+    var catTxt=it.level+(it.category?("/"+catCN(it.category)):"");
+    var meta=[];
+    if(it.project)meta.push(esc(it.project));
+    // v3：带出处的条目把 sid#seq 显示出来，点击可跳原文
+    if(it.source_ref){
+      var first=String(it.source_ref).split(",")[0];
+      var sp=first.split("#"), sseq=(sp[1]||"");
+      // 🛑 2026-12-15（审计 P0）：data-seq 必须转义，而且只认纯数字序号 ——
+      //    以前直接把 first.split("#")[1] 拼进属性，source 可填 `x#" onmouseover=...`
+      //    就是存储型 XSS（面板在同源 iframe 里，能读写全部记忆、发信、唤醒窗口）。
+      var seqAttr=/^\d+$/.test(sseq)?' data-seq="'+esc(sseq)+'"':"";
+      meta.push('<span class="more" style="margin:0" data-sid="'+esc(sp[0])+'"'+seqAttr+'>〔原文 '+esc(first.length>26?first.slice(0,26)+"…":first)+'〕</span>');
+    }
+    var when=it.at||it.updated_at||0;
+    var dt=fmtLocalDT(when);
+    if(dt)meta.push(esc(dt));
+    var archived=(it.status&&it.status!=="active");
+    if(archived)meta.push('<span class="arch">'+esc(it.status)+"</span>");
+    h+='<div class="hit'+(archived?" isarch":"")+'"><div class="top"><span class="tag">'+esc(catTxt)+"</span>"+
+      // 显示截断、但 title 里留完整 id —— 接口现在返回的是完整 id（以前被截成 24 位，
+      // 导致长度 36/42 的老记忆拿去 update/delete 全 404）
+      '<span class="muted" title="'+esc(it.id)+'">'+esc(String(it.id).slice(0,24))+"</span>"+
+      (it.score!=null?'<span class="score">'+it.score.toFixed(2)+"</span>":"")+
+      '<span class="acts">'+
+      '<button data-edit="'+i+'">改</button>'+
+      (archived
+        ? '<button data-restore="'+i+'">恢复</button>'
+        : '<button class="danger" data-del="'+i+'">删</button>')+
+      "</span></div>"+
+      '<div class="body">'+esc(it.content)+"</div>"+
+      (meta.length?'<div class="hmeta">'+meta.join(" · ")+"</div>":"")+
+      "</div>";
+  }
+  o.innerHTML=h;
+}
+// ========== 分区 7/8：记忆编辑器 ==========
+// 打开/编辑/保存单条记忆，含版本对比。
+function post(u,body){
+  return fetch(u,{method:"POST",credentials:"same-origin",
+    headers:{"content-type":"application/json","x-dsh-memory-panel":"1"},
+    body:JSON.stringify(body)}).then(function(r){
+      // 后端出错时可能返回纯文本（401 unauthorized / 500 堆栈），
+      // 直接 .json() 会抛 "Unexpected token"，提示会变得莫名其妙
+      if(!r.ok)return r.text().then(function(t){return {ok:false,error:"HTTP "+r.status+(t?": "+t.slice(0,120):"")}});
+      return r.json();
+    });
+}
+// 连点两条「改」，或者先点「＋新增」再等旧请求返回时，后回来的那个会把当前
+// 编辑器**整个覆盖**，正在输入的内容被冲走。用序号令牌：只有最后一次点击的回包算数。
+var edSeq=0;
+function openEditor(it){
+  if(!it){renderEditor(null);return}
+  // 已有条目：**先取全文**再渲染。
+  // /search 和 /recent 返回的是搜索结果片段：content 截到 220 字、没有 title/keywords/project。
+  // 直接拿它填编辑器再保存，一次就丢掉标题和关键词、项目被改成「全局」、正文变成截断版
+  // —— 不用任何恶意操作，点一下「改」再点「保存」就中。
+  var my=++edSeq;
+  get("/dsh-memory/entry?id="+encodeURIComponent(it.id)+"&level="+encodeURIComponent(it.level||""))
+    .then(function(r){
+      if(my!==edSeq)return;
+      if(!r.ok){alert(r.error||"读不到这条记忆");return}
+      renderEditor(r.entry);
+    })
+    .catch(function(e){if(my===edSeq)alert("读不到："+e.message)});
+}
+/** 毫秒 → 本地 YYYY-MM-DD（date 控件只认这个格式）。
+ *  🛑 不能用 toISOString()：那是 UTC，UTC+8 下会把日子挪前一天。 */
+function fmtLocalDate(ms){
+  var d=new Date(Number(ms));
+  if(isNaN(d.getTime()))return "";
+  var y=String(d.getFullYear());
+  while(y.length<4)y="0"+y;
+  return y+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);
+}
+/** 毫秒 → 本地「2026-11-19 11:20」。列表里显示时间一律用这个，
+ *  🛑 别用 toISOString()——那是 UTC，本地会少 8 小时，看着像数据错乱。 */
+function fmtLocalDT(ms){
+  var n=Number(ms);
+  if(!n||isNaN(n))return "";
+  var d=new Date(n);
+  var p=function(x){return ("0"+x).slice(-2)};
+  return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());
+}
+function renderEditor(it){
+  ++edSeq;   // 编辑器一换，所有在途的 openEditor 请求都作废
+  var isNew=!it;
+  var lv=(it&&it.level)||"detail";
+  var opts=["core","project","branch","detail"].map(function(x){
+    return '<option value="'+x+'"'+(x===lv?" selected":"")+">"+x+"</option>"}).join("");
+  // 项目：编辑时**别兜「全局」** —— 原本 null/空的归属被改成显式「全局」，
+  // 会把「全局条目永远通过」的检索语义改掉。只有新增才默认「全局」。
+  var pjVal=isNew?"全局":((it&&it.project!=null)?String(it.project):"");
+  var h='<div class="ed"><div class="edh">'+(isNew?"新增记忆":"修改 "+esc(String(it.id).slice(0,24)))+"</div>";
+  h+='<div class="edrow"><label>层</label><select id="edlv" '+(isNew?"":"disabled")+">"+opts+"</select>";
+  h+='<label>项目</label><input id="edpj" value="'+esc(pjVal)+'"></div>';
+  h+='<div class="edrow"><label>标题</label><input id="edti" value="'+esc((it&&it.title)||"")+'"></div>';
+  h+='<div class="edrow"><label>正文</label></div>';
+  h+='<textarea id="edct" rows="7">'+esc((it&&it.content)||"")+"</textarea>";
+  // 关键词在库里是 JSON 字符串（["记忆","系统"]），直接塞进输入框的话，
+  // 保存时后端按 [,，\s]+ 切分会把它切成 `["记忆"` / `"系统"]` 这种碎片，
+  // 检索打分立刻被污染，而且是不可逆的。这里先解析成逗号分隔再显示。
+  var kwText="";
+  try{
+    var kwRaw=it&&it.keywords;
+    var kwArr=Array.isArray(kwRaw)?kwRaw:JSON.parse(kwRaw||"[]");
+    if(Array.isArray(kwArr))kwText=kwArr.join(", ");
+    else kwText=String(kwRaw||"");
+  }catch(e){
+    // 🛑 坏 JSON 不能原样回填：那段残缺的 `["a","b"` 塞进输入框，保存后后端按
+    //    [,，\s]+ 切分会把它变成几个碎片关键词，越存越烂。退回空串让用户重填，
+    //    比"看着有值、其实已经坏了"强。
+    kwText="";
+  }
+  h+='<div class="edrow"><label>关键词</label><input id="edkw" placeholder="逗号或空格分隔" value="'+
+     esc(kwText)+'"></div>';
+  // ── 时间 / 情境 / 情绪（2026-11-19 加）────────────────────────
+  // 工具层（memory_remember）早就能收这三样，面板一直没暴露 ⇒ 手动补的条目
+  // 全是"没有时间感"的，时间轴上只能用记录时间冒充发生时间。
+  //
+  // 🛑 回填必须**同时记住原始值**（hdRaw / cxRaw）。这两个控件都是有损显示：
+  //    日期只到「天」、JSON 情境被拍成人话。保存时若无条件回写，
+  //    「10:30 的时刻」和「{scene,task} 的结构」会被静默抹掉 —— 只改个标题也会中。
+  var hdRaw=null;
+  if(it&&it.happened_at!=null&&it.happened_at!==""){
+    var hn=Number(it.happened_at);
+    // 0 视同未填：normalizeTime(0) 会存 0，渲染出来是 1970-01-01，像脏数据
+    if(Number.isFinite(hn)&&hn>0)hdRaw=hn;
+  }
+  var hdShown=hdRaw==null?"":fmtLocalDate(hdRaw);
+  var cxRaw=(it&&it.context!=null)?String(it.context):"";
+  var cxShown=cxRaw;
+  if(cxRaw){
+    try{
+      var cxO=JSON.parse(cxRaw);
+      if(cxO&&typeof cxO==="object"&&!Array.isArray(cxO)){
+        var cparts=[cxO.scene,cxO.task,cxO["with"],cxO.where].filter(Boolean);
+        // 有已知键才拼成人话；一个都没有就原样显示 JSON
+        // （回填成空串的话，用户一保存就把整段情境清光了）
+        if(cparts.length)cxShown=cparts.join(" / ");
+      }
+    }catch(e){/* 纯文本，原样显示 */}
+  }
+  var mdLabel="",mdIv=0.5,mdSrc=isNew?"explicit":"inferred",mdConf=null;
+  var md=it&&it.mood;
+  if(md){
+    var mdO=md,mParseErr=false;
+    if(typeof md==="string"){try{mdO=JSON.parse(md)}catch(e){mParseErr=true}}
+    if(mParseErr){
+      // 解析失败把原文塞进标签框，别静默清空（外部改坏了也能看见）
+      mdLabel=String(md).slice(0,60);
+    }else if(mdO&&typeof mdO==="object"){
+      mdLabel=mdO.label||"";
+      // 🛑 不能直接 Number()：Number(null)===0、Number("")===0，
+      //    「没设强度」会被回填成强度 0，一保存就把原值改成 0。
+      if(mdO.intensity!=null&&mdO.intensity!==""){
+        var iv=Number(mdO.intensity);
+        if(Number.isFinite(iv))mdIv=Math.max(0,Math.min(1,iv));
+      }
+      if(mdO.confidence!=null&&mdO.confidence!==""){
+        var cf=Number(mdO.confidence);
+        if(Number.isFinite(cf))mdConf=Math.max(0,Math.min(1,cf));
+      }
+      // 🛑 只有明确写着 explicit 才算「他明说的」。缺失/写错/大写一律按 inferred ——
+      //    反过来（非 inferred 就当 explicit）会把一条老条目静默改标成
+      //    「用户亲口说的」，这是最不能默认的方向。
+      mdSrc=mdO.source==="explicit"?"explicit":"inferred";
+    }
+  }
+  h+='<div class="edrow"><label>发生</label><input type="date" id="eddh" value="'+esc(hdShown)+'">'+
+     '<span class="hint">不填就按记录时间算</span></div>';
+  h+='<div class="edrow"><label>情境</label><input id="edcx" placeholder="改 dsh-memory 时 / 深夜排障" value="'+esc(cxShown)+'"></div>';
+  h+='<div class="edrow"><label>情绪</label><input id="edmd" placeholder="如 焦虑、满意" value="'+esc(mdLabel)+'">'+
+     '<span class="mdctl"><input type="range" id="edmi" min="0" max="1" step="0.05" value="'+mdIv+'" title="强度">'+
+     '<select id="edms">'+
+     '<option value="explicit"'+(mdSrc==="explicit"?" selected":"")+'>他明说的</option>'+
+     '<option value="inferred"'+(mdSrc==="inferred"?" selected":"")+'>我推断的</option>'+
+     '</select></span></div>';
+  h+='<div class="edrow">';
+  if(isNew)h+='<label><input type="checkbox" id="edfc"> 强制（跳过查重）</label>';
+  h+='<button id="edsave">保存</button><button id="edcancel">取消</button></div>';
+  h+='<div id="edmsg" class="err"></div></div>';
+  $("#editor").innerHTML=h;
+  // 失败提示要能挂住：用户点保存后立刻点取消时 #editor 已清空、#edmsg 脱离文档，
+  // 往它写文字等于对着空气报错 —— 那就退回 alert，别把失败吞掉。
+  function showMsg(text){
+    var m=document.getElementById("edmsg");
+    if(m&&m.isConnected){m.textContent=text;return}
+    alert(text);
+  }
+  $("#edcancel").onclick=function(){$("#editor").innerHTML=""};
+  $("#edsave").onclick=function(){
+    var btn=this;
+    if(btn&&btn.disabled)return;
+    if(btn)btn.disabled=true;   // 防连点：编辑时第二个回包会覆盖，新增时白建两条
+    var body={
+      level:$("#edlv").value,
+      title:$("#edti").value.trim(),
+      content:$("#edct").value,
+      keywords:$("#edkw").value,
+    };
+    // core 表没有 project 列 —— 提交上去就是 no such column 直接 500
+    if(body.level!=="core"){
+      var pj=$("#edpj").value.trim();
+      // 编辑时空就传空（后端存 null），别兜成「全局」把原归属改掉
+      body.project=isNew?(pj||"全局"):pj;
+    }
+    // 时间 / 情境 / 情绪
+    // 编辑时**总是传**（空串 = 清空）；新增时非空才传，免得每条塞一堆 null。
+    // 但「没动过」和「清空」是两种意图，得分开：
+    //   没动过 → 回传**原始值**（保住毫秒时刻 / JSON 结构）
+    //   动过或清空 → 传框里的字符串（空串即清空）
+    var dhv=$("#eddh").value.trim();
+    if(hdRaw!=null&&dhv===hdShown)body.happened_at=hdRaw;
+    else if(dhv||!isNew)body.happened_at=dhv;
+    var cxv=$("#edcx").value.trim();
+    if(cxRaw&&cxv===cxShown)body.context=cxRaw;
+    else if(cxv||!isNew)body.context=cxv;
+    // 情绪：confidence 不回带的话，每保存一次就丢一次
+    var mdv=$("#edmd").value.trim();
+    if(mdv){
+      var mo={label:mdv,intensity:Number($("#edmi").value),source:$("#edms").value};
+      if(mdConf!=null)mo.confidence=mdConf;
+      body.mood=mo;
+    }else if(!isNew)body.mood="";
+    var url,payload;
+    if(isNew){
+      payload=body;
+      if($("#edfc")&&$("#edfc").checked)payload.force=true;
+      url="/dsh-memory/item/add";
+    }else{
+      body.id=it.id;body.level=it.level;
+      url="/dsh-memory/item/update";
+      payload=body;
+    }
+    post(url,payload).then(function(r){
+      if(!r.ok){showMsg(r.error||"保存失败");if(btn)btn.disabled=false;return}
+      $("#editor").innerHTML="";
+      ++edSeq;   // 编辑器关了，在途的 openEditor 回包也别再覆盖
+      search();load();
+    }).catch(function(e){showMsg("保存失败："+e.message);if(btn)btn.disabled=false});
+  };
+}
+document.getElementById("out").addEventListener("click",function(e){
+  var b=e.target.closest?e.target.closest("button"):null;
+  if(!b)return;
+  if(b.getAttribute("data-edit")!=null){
+    var it2=CUR[Number(b.getAttribute("data-edit"))];
+    // 越界保护：CUR 已经被新的 renderHits 换掉、DOM 还是旧按钮时，
+    // undefined 进 openEditor 会弹出一个空白的「新增记忆」框，用户以为条目被清了。
+    if(!it2)return;
+    openEditor(it2);
+    return;
+  }
+  if(b.getAttribute("data-del")!=null){
+    var it=CUR[Number(b.getAttribute("data-del"))];
+    if(!it)return;
+    if(!confirm("把这条移出检索？\n\n"+String(it.content).slice(0,80)+"…\n\n（默认只归档，不物理删除）"))return;
+    post("/dsh-memory/item/delete",{id:it.id,level:it.level}).then(function(r){
+      if(!r.ok){alert(r.error||"删除失败");return}
+      search();load();
+    }).catch(function(err){alert("删除失败："+err.message)});
+    return;
+  }
+  // 「恢复」：把 status 改回 active。
+  // 🛑 没有这个按钮的话，「删」就是单向的 —— 条目变成 archived 之后
+  //    面板既看不到（搜索默认只查 active）也没法救回来，
+  //    用户点完会以为数据没了（2026-11-19 用户体验测试发现）。
+  if(b.getAttribute("data-restore")!=null){
+    var itR=CUR[Number(b.getAttribute("data-restore"))];
+    if(!itR)return;
+    post("/dsh-memory/item/update",{id:itR.id,level:itR.level,status:"active"}).then(function(r){
+      if(!r.ok){alert(r.error||"恢复失败");return}
+      search();load();
+    }).catch(function(err){alert("恢复失败："+err.message)});
+    return;
+  }
+});
+
+
+var CURSID="global";
+// 当前项目名列表 —— 「合并」对话框的候选下拉要用。
+// 为什么存全局：openMergeProject 是从 #proj 的点击监听里调的，
+// 那里拿不到 renderProjects 内部的 ps。
+var PROJNAMES=[];
+// ========== 分区 8/8：项目核心（面板最大的模块） ==========
+// withSid → renderProjects → parentNameOf / byTree / row，
+// 以及 loadProjects / openNewProject / openProjEditor。
+// ⚠️ 改这里前先读：一行三个独立控件（方框=注入 / 锁=固定 / 改=编辑）**不能合并**。
+function withSid(u){return u+(u.indexOf("?")>=0?"&":"?")+"session="+encodeURIComponent(CURSID)}
+function renderProjects(d){
+  // 🛑 只在"还没选过窗口"时接受后端挑的那个会话。
+  //    原来无条件回写 ⇒ 一个慢的旧响应就能把 CURSID 拽回上一个窗口，
+  //    之后点锁定、点开关全都作用在错的窗口上（而下拉里显示的又是对的）。
+  if(d&&d.sessionId&&(!CURSID||CURSID==="global"))CURSID=d.sessionId;
+  var ps=(d&&d.projects)||[];
+  PROJNAMES = ps.map(function(p){return p.name});
+  var sess=(d&&d.sessions)||[];
+  var lock=!!(d&&d.locked);
+  var have=false,i;
+  for(i=0;i<sess.length;i++)if(sess[i].id===CURSID)have=true;
+  if(!have)sess=[{id:CURSID,title:CURSID.slice(-12)}].concat(sess);
+  var on=[],off=[],p,loaded;
+  for(i=0;i<ps.length;i++){
+    p=ps[i];
+    // 「已加载」= **当前活跃**（missRounds 有值）或手动锁住。
+    // 🛑 2026-11-18 改：以前用 p.injected 判断，但那是"内容进过上下文"的记录，
+    //    重启后照样是 true ⇒ 面板永远显示一堆"已加载"，用户问
+    //    「好几轮没提工作台，它怎么还在上面」。现在按活跃度显示。
+    loaded=(p.missRounds!=null||p.mode==="on");
+    (loaded?on:off).push(p);
+  }
+  // 按父子层级排：父项目后面紧跟它的子项目（缩进显示）
+  // 🛑 2026-11-20：父名优先用 projects.json 里声明的 parent；没声明就从名字的 `/` 推断。
+  //    这样即使没手动给子项目写过 parent，`父项目/子板块` 也会挂在 `父项目` 下面，
+  //    跟记忆库里 `project` 字段的父子规则保持一致。
+  function parentNameOf(x){
+    // 2026-11-21：支持一个项目挂多个父（parent 是数组）；老数据是字符串也认。
+    // 🛑 判空不能用 `if(x.parent)` —— **空数组是 truthy**，后端对没有父的项目
+    //    返回的是 `parent: []`，那样就会直接返回 `[]`、永远走不到下面的名字推断
+    //    （`父/子` 这种只靠名字挂上去的项目会整片掉出来当孤立项）。
+    // 🛑 判空不能用 `if(x.parent)`，也**不能只判 Array.isArray** —— 空数组是 truthy，
+    //    后端对没有父的项目返回的就是 `parent: []`，那样会直接返回 `[]`、
+    //    永远走不到下面的名字推断（`父/子` 这种只靠名字挂上去的项目整片掉出来当孤立项）。
+    //    所以先算候选，长度 > 0 才用，否则继续往下推名字。
+    var cand = Array.isArray(x.parent)
+      ? x.parent.filter(function(s){return s})
+      : (x.parent ? [x.parent] : []);
+    if(cand.length)return cand;
+    var nm=String((x&&x.name)||''),slash=nm.lastIndexOf('/');
+    return slash>0?[nm.slice(0,slash)]:[];
+  }
+  // 🆕 2026-11-21：**层级不限**（`父/子/孙` 也能一层一层展开）。
+  //    原来只展开一层，孙辈会掉到末尾被当成孤立项、并且缩进还错。
+  function byTree(list){
+    var kids={},roots=[],byName={},i2,j2,n2,pl;
+    for(i2=0;i2<list.length;i2++)byName[list[i2].name]=list[i2];
+    for(i2=0;i2<list.length;i2++){
+      n2=list[i2];pl=parentNameOf(n2);
+      var hasParent=false;
+      for(j2=0;j2<pl.length;j2++){
+        var pj=pl[j2];
+        // 只认"在这一组里真的存在"的父；父不在这一组（比如在另一半区），就算孤立
+        if(byName[pj]){hasParent=true;(kids[pj]=kids[pj]||[]).push(n2)}
+      }
+      if(!hasParent)roots.push(n2);
+    }
+    var out=[];
+    // 🛑 多父时必须**复制对象**再打 _child：否则同一个项目在第一个父下面是子项、
+    //    在第二个父下面也带着 _child 标记，缩进和"孤立补末尾"的判断都会错。
+    function pushIt(item,depth){
+      var copy=Object.assign({},item);
+      if(depth>0){copy._child=true;copy._depth=depth}
+      out.push(copy);
+    }
+    // 🛑 递归展开必须自己防环：`A.parent=['B']` + `B.parent=['A']` 这种手写错的
+    //    父名会让递归永远转下去。后端 withLinked 有 out 集合兜着，前端没有。
+    function walk(item,depth,path){
+      if(path.indexOf(item.name)>=0)return;
+      pushIt(item,depth);
+      var ch=kids[item.name]||[];
+      if(!ch.length)return;
+      var p2=path.concat([item.name]);
+      for(var k=0;k<ch.length;k++)walk(ch[k],depth+1,p2);
+    }
+    for(i2=0;i2<roots.length;i2++)walk(roots[i2],0,[]);
+    // 父项目不在这一组的孤立子项目，补在末尾（它自己的下级照样跟着展开）
+    for(var k2 in kids)for(j2=0;j2<kids[k2].length;j2++){
+      var it=kids[k2][j2],seen=false;
+      for(var z=0;z<out.length;z++)if(out[z].name===it.name){seen=true;break}
+      if(!seen)walk(it,1,[]);
+    }
+    return out;
+  }
+  on=byTree(on);off=byTree(off);
+  function row(x){
+    // 打勾 = 当前活跃（有 missRounds）或手动锁住；跟上面 on/off 分组用同一套判据
+    var on2=(x.missRounds!=null||x.mode==="on");
+    // data-mode 是给点击逻辑用的：要知道这一行现在是 auto / on / off 才能算"下一个状态"
+    // 缩进层：1 层用 .child，2 层起再加 .d2/.d3/.d4（再深就到头了，视觉上没区别）
+    var dep=Math.min(x._depth||1,4);
+    var s='<div class="pitem'+(on2?" on":"")+(x._child?" child"+(dep>1?" d"+dep:""):"")+'" data-n="'+esc(x.name)+'" data-mode="'+esc(x.mode||"auto")+'">';
+    s+='<span class="box">'+(on2?"✓":"")+"</span>";
+    if(x._child)s+='<span class="br">└</span>';
+    s+='<span class="nm">'+esc(x.name)+"</span>";
+    s+='<span class="sz">'+(x.fileOk?x.size+" 字":"没写文件")+"</span>";
+    // 🕒 回落倒计时（2026-11-18 用户要的：不显示的话不知道到底什么情况）
+    //    规则来自 project-core.js 的衰减段：一轮不提 miss+1，m > maxMiss 就摘。
+    //    所以真正能扛 maxMiss+1 轮，显示的是"再几轮不提就掉"。
+    //    missRounds 为 null = 不在激活集（未加载那半区）或者钉住了，都不显示倒计时。
+    // 锁住的不显示倒计时标签 —— 右边的 🔒 已经说明了"它不会再自动变"
+    if(x.mode==="on"||x.mode==="off"){
+      // 什么都不加
+    }else if(x.missRounds!=null){
+      var lim=((d&&d.maxMissTurns)||3)+1;
+      var left=lim-x.missRounds;
+      if(left<1)left=1;
+      s+='<span class="cd'+(left<=1?" warn":"")+'" title="已连续 '+x.missRounds+' 轮没提到它；再 '+left+" 轮不提就自动摘掉\">余 "+left+" 轮</span>";
+    }else if(x.injected===true){
+      // 不活跃了，但正文还在对话历史里（重启/掉出活跃集都不会把它从历史里拿走）
+      s+='<span class="cd" title="这个项目的核心正文已经在当前对话历史里，不会再重复灌一遍；提到关键词会重新计入活跃">已注入过</span>';
+    }
+    // 锁按钮：**每行都有**，跟勾没勾无关。
+    //   🔓 = 跟关键词走（关键词说了算）    🔒 = 固定住当前这个勾选状态
+    // 之前把"能不能锁"绑在"有没有勾"上，导致没勾的时候没法锁，那是错的。
+    var locked=(x.mode==="on"||x.mode==="off");
+    s+='<button class="lockbtn'+(locked?" on":"")+'" data-lock="'+esc(x.name)+'" title="'+
+       (locked?"已固定住，点一下回到跟关键词自动":"现在是跟关键词自动，点一下把当前状态固定住")+
+       '">'+(locked?"🔒":"🔓")+'</button>';
+    s+='<button class="editbtn" data-edit="'+esc(x.name)+'" title="改这个项目的核心正文">改</button>';
+    // 🆕 2026-11-21：改名 / 删。跟「改」并排 —— 都是"对这一个项目动手"，分开放反而难找。
+    //    删除按钮只负责打开确认框，真正发请求要用户在里面选完「记忆怎么办」再点确认。
+    s+='<button class="mbtn" data-ren="'+esc(x.name)+'" title="改项目名（连带改父/关联引用、正文文件名、各窗口锁定、记忆里的归属）">改名</button>';
+    s+='<button class="mbtn danger" data-del="'+esc(x.name)+'" title="删这个项目（正文文件留底成 .deleted，记忆怎么处理由你选）">删</button>';
+    // 🆕 2026-11-21：合并。低频操作，但要手能点到（跟改名/删并排，都是"对这一个项目动手"）。
+    s+='<button class="mbtn" data-mrg="'+esc(x.name)+'" title="并进另一个项目：记忆归属改过去（不是删掉），关键词和父/关联关系一起并过去">并</button>';
+    return s+"</div>";
+  }
+  var h='<div class="phead"><b>项目核心</b><span class="pbtns">'+
+    '<button id="newproj">＋新建</button>'+
+    '<button id="lockbtn" class="'+(lock?"on":"")+'">'+(lock?"🔒 已锁定":"🔓 锁定当前状态")+"</button></span></div>";
+  // 窗口选择：自定义下拉，不用 <select>。
+  // 🛑 原生 select 展开时是**系统渲染的白底深字**，在暗色面板上特别跳，
+  //    而且会把下面的项目列表整个盖住（Windows 上 <option> 的底色基本不受 CSS 控制）。
+  var curTitle = "（默认 / 无会话）";
+  for(i=0;i<sess.length;i++) if(sess[i].id===CURSID) curTitle = sess[i].title||sess[i].id;
+  h+='<div class="srow"><label>窗口</label><div class="sel" id="sessel">';
+  h+='<div class="selbtn" id="selbtn"><span class="seltxt">'+esc(curTitle)+'</span><span class="selar">▾</span></div>';
+  h+='<div class="sellist" id="sellist">';
+  for(i=0;i<sess.length;i++){
+    h+='<div class="selopt'+(sess[i].id===CURSID?" cur":"")+'" data-id="'+esc(sess[i].id)+'" title="'+
+       esc(sess[i].title||sess[i].id)+'">'+esc(sess[i].title||sess[i].id)+"</div>";
+  }
+  h+="</div></div></div>";
+  h+='<div class="prule">'+(lock
+    ? "已冻结整个集合：不再按关键词增减，但仍照常注入"
+    : "方框 = 要不要注入（勾上就带进对话）；右边的锁 🔓 = 跟关键词自动 / 🔒 = 固定住，任何时候都能点")+"</div>";
+  h+='<div class="plabel">已加载 '+on.length+"</div>";
+  if(!on.length)h+='<div class="pempty">（这个窗口当前没有加载任何项目核心）</div>';
+  for(i=0;i<on.length;i++)h+=row(on[i]);
+  h+='<div class="plabel">未加载 '+off.length+"</div>";
+  for(i=0;i<off.length;i++)h+=row(off[i]);
+  // 🔍 「有记忆、但没建核心」的项目（2026-11-22 加）。
+  //    为什么要有这行：记忆条目的 project 字段是写入时随便填的，而项目核心**必须手动登记**。
+  //    于是这些项目的记忆存在、能搜到，但用户**在面板上看不见它们**，会以为这个项目没有记忆
+  //    （他当时问的就是「聊天好像根本就没有聊天相关的项目和记忆」）。
+  //    点项目名直接进「新建项目核心」并预填好 —— 不然还得自己回想叫什么。
+  var orph=(d&&d.orphans)||[];
+  if(orph.length){
+    var otot=0,olink=[];
+    for(i=0;i<orph.length;i++){
+      otot+=orph[i].count;
+      olink.push('<a class="orph" data-orph="'+esc(orph[i].name)+'" title="点一下新建它的项目核心（名字已预填）">'+
+        esc(orph[i].name)+"（"+orph[i].count+"）</a>");
+    }
+    h+='<div class="plabel">有记忆但没建核心 '+orph.length+"</div>";
+    h+='<div class="porph" title="这些项目的记忆能搜到，但面板上看不到它们本身，也不会按关键词自动注入。点名字可以立刻建核心。">'+
+      olink.join(" · ")+'<div class="orphsum">合计 '+otot+" 条记忆挂在这些项目上</div></div>";
+  }
+  $("#proj").innerHTML=h;
+  // 渲染成功就把上次的错误条清掉
+  var eb2=document.getElementById("projerr");
+  if(eb2)eb2.textContent="";
+  var lb=$("#lockbtn");
+  if(lb)lb.onclick=function(){
+    get(withSid("/dsh-memory/projects/lock?on="+(lock?"0":"1"))).then(function(r){
+      // 递增序号让在飞的轮询请求作废，否则旧数据后到会把按钮刷回原状态
+      if(r&&r.snapshot){projSeq++;renderProjects(r.snapshot)}else loadProjects();
+    }).catch(function(e){alert("锁定失败："+e.message)});
+  };
+  var se=$("#sessel"), sbtn=$("#selbtn"), slist=$("#sellist");
+  if(sbtn && slist){
+    sbtn.onclick=function(e){ e.stopPropagation(); slist.classList.toggle("open") };
+    slist.onclick=function(e){
+      var t=e.target.closest?e.target.closest(".selopt"):null;
+      if(!t) return;
+      var sid=t.getAttribute("data-id");
+      slist.classList.remove("open");
+      if(sid!==CURSID){ CURSID=sid; loadProjects() }
+    };
+  }
+  // 「有记忆但没核心」那一行点名字 → 直接建核心，名字预填好
+  var orphLinks=$("#proj").querySelectorAll(".orph");
+  for(i=0;i<orphLinks.length;i++){
+    orphLinks[i].onclick=function(e){
+      e.stopPropagation();
+      openNewProject(this.getAttribute("data-orph"));
+    };
+  }
+  var nb=$("#newproj");
+  if(nb)nb.onclick=function(e){e.stopPropagation();openNewProject()};
+}
+var projSeq=0;
+function loadProjects(){
+  var seq=++projSeq;
+  // ⚠️ 第一次加载**不能**带 session 参数 —— 带了就等于主动选 'global'，
+  //    后端那个"默认挑最近会话"的逻辑就永远走不到（实测踩到：下拉一直停在「默认/无会话」）。
+  var u = (CURSID && CURSID !== "global") ? withSid("/dsh-memory/projects") : "/dsh-memory/projects";
+  get(u).then(function(d){
+    // 🛑 过期响应直接丢掉：轮询 / 切窗口 / 点锁定 三路并发时，
+    //    慢的旧响应会把界面拽回上一个窗口的状态。
+    if(seq!==projSeq)return;
+    renderProjects(d);
+  }).catch(function(e){
+    if(seq!==projSeq)return;
+    showProjErr(e);
+  });
+}
+function showProjErr(e){
+  // 错误信息**不占 #proj 主容器** —— 那里面还有标题/窗口下拉/锁定/新建三个控件，
+  // 一冲掉就只能刷新整个面板才能恢复（而且轮询一旦停就更救不回来）。
+  var b=document.getElementById("projerr");
+  if(!b){
+    b=document.createElement("div");
+    b.id="projerr";b.className="err";b.style.margin="0 0 10px";
+    var host=document.getElementById("proj");
+    if(host&&host.parentNode)host.parentNode.insertBefore(b,host);
+  }
+  b.textContent="项目核心读取失败："+e.message+"（8 秒后自动重试）";
+}
+document.getElementById("proj").addEventListener("click",function(e){
+  // 「改」按钮先拦下来：它在 .pitem 里面，不拦会同时触发项目开关
+  var eb=e.target.closest?e.target.closest("button[data-edit]"):null;
+  if(eb){e.stopPropagation();openProjEditor(eb.getAttribute("data-edit"));return}
+  // 🆕 2026-11-21：改名 / 删 也在这个容器里，同样要先拦，不然会连带触发项目开关
+  var rb=e.target.closest?e.target.closest("button[data-ren]"):null;
+  if(rb){e.stopPropagation();openRenameProject(rb.getAttribute("data-ren"));return}
+  var delb=e.target.closest?e.target.closest("button[data-del]"):null;
+  if(delb){e.stopPropagation();openDeleteProject(delb.getAttribute("data-del"));return}
+  var mgb=e.target.closest?e.target.closest("button[data-mrg]"):null;
+  if(mgb){e.stopPropagation();openMergeProject(mgb.getAttribute("data-mrg"));return}
+  // 🔒 锁按钮：每行都有，跟勾没勾无关
+  //   🔓（auto）→ 点一下 = 把当前勾选状态固定住
+  //   🔒（on/off）→ 点一下 = 回到跟关键词自动
+  var lb2=e.target.closest?e.target.closest("button[data-lock]"):null;
+  if(lb2){
+    e.stopPropagation();
+    var ln=lb2.getAttribute("data-lock");
+    var lrow=lb2.closest(".pitem");
+    var lcur=(lrow&&lrow.getAttribute("data-mode"))||"auto";
+    var lshot=(lrow&&lrow.className.indexOf("on")>=0);
+    var lnext=(lcur==="auto")?(lshot?"on":"off"):"auto";
+    get(withSid("/dsh-memory/projects/set?name="+encodeURIComponent(ln)+"&mode="+lnext)).then(function(r){
+      if(r&&r.snapshot){projSeq++;renderProjects(r.snapshot)}else loadProjects();
+    }).catch(function(err){alert("锁定失败："+err.message)});
+    return;
+  }
+  // 只有前面那个方框是开关。整行不再是点击区 ——
+  // 以前点整行，点「放开」「改」附近的手滑就会连带触发开关，按钮看着也像被压住。
+  var boxEl=e.target.closest?e.target.closest(".pitem .box"):null;
+  if(!boxEl)return;
+  var it=boxEl.closest(".pitem");
+  if(!it)return;
+  var n=it.getAttribute("data-n");
+  var cur=it.getAttribute("data-mode")||"auto";
+  var loaded=it.className.indexOf("on")>=0;
+  // 方框 = 要不要注入：勾着就取消（off），没勾就勾上（on）。跟"锁不锁"无关。
+  var next = loaded ? "off" : "on";
+  get(withSid("/dsh-memory/projects/set?name="+encodeURIComponent(n)+"&mode="+next)).then(function(r){
+    if(r&&r.snapshot){projSeq++;renderProjects(r.snapshot)}else loadProjects();
+  }).catch(function(err){alert("切换失败："+err.message)});
+});
+// 编辑某项目的核心正文：读 → textarea → 写回
+// 新建一个项目核心：填名字 + 关键词，插件写好 projects.json 和初始 md
+// prefill：从「有记忆但没核心」那一行点进来时，把项目名预填好 —— 省得手打
+function openNewProject(prefill){
+  var box=document.getElementById("pedit");
+  if(!box){box=document.createElement("div");box.id="pedit";
+    var host=document.getElementById("proj");
+    host.parentNode.insertBefore(box,host);}
+  box.innerHTML=""; setTimeout(function(){try{box.scrollIntoView({block:"start",behavior:"smooth"})}catch(e){}},60);
+  var head=document.createElement("div");head.className="edh";head.textContent="新建项目核心";
+  var r1=document.createElement("div");r1.className="edrow";
+  var l1=document.createElement("label");l1.textContent="项目名";
+  var i1=document.createElement("input");i1.id="np-name";i1.placeholder="例：我的项目";
+  if(prefill) i1.value=String(prefill);   // 🆕 2026-12-15（审计）：从「有记忆但没核心」点进来名字预填（原来形参没人用）
+  r1.appendChild(l1);r1.appendChild(i1);
+  var r2=document.createElement("div");r2.className="edrow";
+  var l2=document.createElement("label");l2.textContent="关键词";
+  var i2=document.createElement("input");i2.id="np-kw";i2.placeholder="逗号或空格分隔。写「你实际会怎么说」，不是项目名";
+  r2.appendChild(l2);r2.appendChild(i2);
+  // 🆕 2026-11-21：父项目 —— 一个子项目可以同时挂在几个父下面（逗号分隔）
+  var rp=document.createElement("div");rp.className="edrow";
+  var lp=document.createElement("label");lp.textContent="父项目";
+  var ip=document.createElement("input");ip.id="np-parent";ip.placeholder="可选。父项目要先建好；多个用逗号分隔，例：项目甲,项目乙";
+  rp.appendChild(lp);rp.appendChild(ip);
+  var r3=document.createElement("div");r3.className="edrow";
+  var l3=document.createElement("label");l3.textContent="初始内容";
+  r3.appendChild(l3);
+  // 🆕 2026-11-22：**只挂层级，不写正文**。
+  //    有时候项目只需要挂到父下面（归属 / 层级 / 跟着父被带出来），
+  //    本身没什么「不看就会做错」的东西 —— 那就别逼着写一份空骨架。
+  //    勾上之后写的是空文件：面板显示「没写文件」、注入时也不带任何内容。
+  var chk=document.createElement("label");
+  chk.style.cssText="display:flex;align-items:center;gap:4px;margin-left:10px;font-weight:400;font-size:11.5px;cursor:pointer;";
+  var cb=document.createElement("input");cb.type="checkbox";cb.id="np-empty";
+  chk.appendChild(cb);
+  chk.appendChild(document.createTextNode("只挂层级，不写正文"));
+  r3.appendChild(chk);
+  var ta=document.createElement("textarea");ta.id="np-ct";ta.rows=8;
+  ta.value="# 项目名 · 项目核心\n\n> 只写「不知道就会做错」的东西。背景、历史、代码说明不要放这里。\n\n## 坑\n- （这一条不看会怎么出错？）\n"
+  var r4=document.createElement("div");r4.className="edrow";
+  var save=document.createElement("button");save.textContent="创建";save.id="npsave";
+  var cancel=document.createElement("button");cancel.textContent="取消";
+  var msg=document.createElement("span");msg.className="err";
+  r4.appendChild(save);r4.appendChild(cancel);r4.appendChild(msg);
+  var wrap=document.createElement("div");wrap.className="ed";
+  wrap.appendChild(head);wrap.appendChild(r1);wrap.appendChild(r2);wrap.appendChild(rp);wrap.appendChild(r3);
+  wrap.appendChild(ta);wrap.appendChild(r4);
+  box.appendChild(wrap);
+  i1.focus();
+  // 勾了「只挂层级」就把正文区禁掉 —— 让人一眼看出这次不写正文，
+  // 也避免"打了字但勾着"这种自相矛盾的提交（勾着就不是正文，字会被忽略）。
+  cb.onchange=function(){
+    ta.disabled=cb.checked;
+    ta.style.opacity=cb.checked?"0.45":"1";
+    ta.value=cb.checked?"":ta.value;
+  };
+  cancel.onclick=function(){box.remove()};
+  save.onclick=function(){
+    var nm=i1.value.trim();
+    if(!nm){msg.textContent="项目名不能为空";return}
+    fetch("/dsh-memory/projects/create",{method:"POST",credentials:"same-origin",
+      headers:{"content-type":"application/json","x-dsh-memory-panel":"1"},
+      body:JSON.stringify({name:nm,keywords:i2.value,content:cb.checked?"":ta.value,parent:ip.value,empty:cb.checked})})
+    .then(function(x){return x.json()})
+    .then(function(d){
+      if(!d.ok){msg.textContent=d.error||"创建失败";return}
+      box.remove();loadProjects();
+    }).catch(function(err){msg.textContent="创建失败："+err.message});
+  };
+}
+function openProjEditor(name){
+  get("/dsh-memory/projects/file?name="+encodeURIComponent(name)).then(function(r){
+    if(!r.ok){alert(r.error||"读不到");return}
+    var LIMIT=r.limit||2000;
+    var box=document.getElementById("pedit");
+    if(!box){box=document.createElement("div");box.id="pedit";
+      var host=document.getElementById("proj");
+      host.parentNode.insertBefore(box,host);}
+    box.innerHTML=""; setTimeout(function(){try{box.scrollIntoView({block:"start",behavior:"smooth"})}catch(e){}},60);
+    var head=document.createElement("div");head.className="edh";
+    head.textContent="编辑项目核心："+name+"（"+r.file+"，上限 "+LIMIT+" 字符）";
+    var ta=document.createElement("textarea");ta.rows=14;ta.value=r.content||"";
+    // 边打字边报字数：超了注入会被截断，等发现内容少一半再回头查太贵
+    var cnt=document.createElement("div");cnt.className="muted";
+    function refresh(){
+      var n=ta.value.length,pct=LIMIT?Math.round(n*100/LIMIT):0;
+      if(n>LIMIT){
+        cnt.textContent="⚠️ "+n+"/"+LIMIT+"，超 "+(n-LIMIT)+" 字符 —— 注入时只给前 "+LIMIT+" 个，后半段读不到";
+        cnt.style.color="#f85149";
+      }else if(n>=Math.floor(LIMIT*0.85)){
+        cnt.textContent="⚠️ "+n+"/"+LIMIT+"（"+pct+"%）—— 快满了，再往里加就该压缩";
+        cnt.style.color="#d29922";
+      }else{
+        cnt.textContent=n+"/"+LIMIT+"（"+pct+"%），余量 "+(LIMIT-n);
+        cnt.style.color="";
+      }
+    }
+    var row=document.createElement("div");row.className="edrow";
+    var save=document.createElement("button");save.textContent="保存";save.id="psave";
+    var cancel=document.createElement("button");cancel.textContent="取消";
+    var msg=document.createElement("span");msg.className="err";
+    row.appendChild(save);row.appendChild(cancel);row.appendChild(msg);
+    var wrap=document.createElement("div");wrap.className="ed";
+    wrap.appendChild(head);wrap.appendChild(ta);wrap.appendChild(cnt);wrap.appendChild(row);
+    box.appendChild(wrap);
+    ta.oninput=refresh;
+    refresh();
+    cancel.onclick=function(){box.remove()};
+    save.onclick=function(){
+      fetch("/dsh-memory/projects/file",{method:"POST",credentials:"same-origin",
+        headers:{"content-type":"application/json","x-dsh-memory-panel":"1"},
+        body:JSON.stringify({name:name,content:ta.value})})
+      .then(function(x){return x.json()})
+      .then(function(d){
+        if(!d.ok){msg.textContent=d.error||"保存失败";return}
+        if(d.warn){
+          // 存是存进去了，但超了/快满了 —— 不关编辑器，让提示一直挂在眼前
+          msg.textContent=d.warn;msg.style.color=(d.chars>d.limit)?"#f85149":"#d29922";
+          refresh();loadProjects();return;
+        }
+        box.remove();loadProjects();
+      }).catch(function(err){msg.textContent="保存失败："+err.message});
+    };
+    ta.focus();
+  }).catch(function(e){alert("读不到："+e.message)});
+}
+
+// ========== 分区 8b：项目改名 / 删除（2026-11-21 新增的 UI 入口） ==========
+// 这两个动作都是"对一个项目动手"，所以并排在「改」旁边，对话框复用 #pedit 容器。
+// ⚠️ 两个后端接口都是破坏性的：改名会连带改所有引用，删除会动记忆的归属 ——
+//    UI 这一层要保证"用户看清楚了才发请求"，不能点一下按钮就直接动手。
+function openRenameProject(name){
+  var box=document.getElementById("pedit");
+  if(!box){box=document.createElement("div");box.id="pedit";
+    var host=document.getElementById("proj");
+    host.parentNode.insertBefore(box,host);}
+  box.innerHTML=""; setTimeout(function(){try{box.scrollIntoView({block:"start",behavior:"smooth"})}catch(e){}},60);
+  var wrap=document.createElement("div");wrap.className="ed";
+  var head=document.createElement("div");head.className="edh";
+  head.textContent="重命名项目："+name;
+  var r1=document.createElement("div");r1.className="edrow";
+  var l1=document.createElement("label");l1.textContent="新名字";
+  var i1=document.createElement("input");i1.id="rn-name";i1.value=name;i1.placeholder="新项目名（最多 40 字）";
+  r1.appendChild(l1);r1.appendChild(i1);
+  // 把"会连带改什么"写在按钮上方：改名是全局性的，用户得知道影响面
+  var tip=document.createElement("div");tip.className="muted";
+  tip.textContent="会一起改：项目清单、别的项目里对它的父/关联引用、正文文件名、各窗口的锁定状态、记忆里写的归属项目。名字重复会直接拒绝，不会覆盖。";
+  var r2=document.createElement("div");r2.className="edrow";
+  var save=document.createElement("button");save.textContent="确认改名";
+  var cancel=document.createElement("button");cancel.textContent="取消";
+  var msg=document.createElement("span");msg.className="err";
+  r2.appendChild(save);r2.appendChild(cancel);r2.appendChild(msg);
+  wrap.appendChild(head);wrap.appendChild(r1);wrap.appendChild(tip);wrap.appendChild(r2);
+  box.appendChild(wrap);
+  i1.focus();i1.select();
+  cancel.onclick=function(){box.remove()};
+  i1.onkeydown=function(ev){if(ev.key==="Enter")save.click()};
+  save.onclick=function(){
+    var to=i1.value.trim();
+    if(!to){msg.textContent="新名字不能为空";return}
+    if(to===name){msg.textContent="跟原来一样";return}
+    // 防连点：改名要改库里所有相关记忆，条数多时是秒级的，重复提交会打架
+    save.disabled=true;msg.style.color="";msg.textContent="正在改…";
+    fetch("/dsh-memory/projects/rename",{method:"POST",credentials:"same-origin",
+      headers:{"content-type":"application/json","x-dsh-memory-panel":"1"},
+      body:JSON.stringify({from:name,to:to})})
+    .then(function(x){return x.json()})
+    .then(function(d){
+      if(!d.ok){save.disabled=false;msg.textContent=d.error||"改名失败";return}
+      box.remove();loadProjects();
+    }).catch(function(err){save.disabled=false;msg.textContent="改名失败："+err.message});
+  };
+}
+// 删项目：**不替用户决定记忆怎么办**。三选一是后端定的语义，UI 只负责讲清后果：
+//   keep   记忆原样留着         —— 项目没了，按项目查不到它（孤儿），但全文搜索还搜得到
+//   global 归属改成「全局」     —— 还搜得到，但失去"属于哪个项目"这层信息
+//   stale  标成完结留档         —— 检索仍能命中，只是标记成"这件事完了"
+// 正文文件不删，改名成 .md.deleted 留底，所以"删项目"永远不等于"删内容"。
+function openDeleteProject(name){
+  var box=document.getElementById("pedit");
+  if(!box){box=document.createElement("div");box.id="pedit";
+    var host=document.getElementById("proj");
+    host.parentNode.insertBefore(box,host);}
+  box.innerHTML=""; setTimeout(function(){try{box.scrollIntoView({block:"start",behavior:"smooth"})}catch(e){}},60);
+  var wrap=document.createElement("div");wrap.className="ed";
+  var head=document.createElement("div");head.className="edh";
+  head.textContent="删除项目："+name;
+  var warn=document.createElement("div");warn.className="muted";
+  warn.textContent="项目会从清单里移除，别的项目里对它的父/关联引用一并清掉；正文文件不删，改名成 .deleted 留底。下面的记忆怎么办由你选 ——";
+  wrap.appendChild(head);wrap.appendChild(warn);
+  var opts=[
+    ["keep","记忆原样留着（默认）","项目没了，按项目名查不到这些记忆（成孤儿），但关键词搜索照样搜得到"],
+    ["global","把记忆的归属改成「全局」","还搜得到，但从此不知道它们原来是这个项目的"],
+    ["stale","把记忆标成「完结留档」","检索仍能命中，只是标记成「这件事完了」，等于这个项目收档了"]
+  ];
+  var rdo=[];
+  for(var i=0;i<opts.length;i++){
+    var line=document.createElement("label");line.className="edrow";line.style.cursor="pointer";
+    var rd=document.createElement("input");rd.type="radio";rd.name="del-mem";rd.value=opts[i][0];
+    if(i===0)rd.checked=true;
+    var ttl=document.createElement("span");ttl.textContent=opts[i][1];
+    var sub=document.createElement("span");sub.className="muted";sub.style.marginLeft="8px";sub.textContent="— "+opts[i][2];
+    line.appendChild(rd);line.appendChild(ttl);line.appendChild(sub);
+    rdo.push(rd);wrap.appendChild(line);
+  }
+  var r2=document.createElement("div");r2.className="edrow";
+  var ok=document.createElement("button");ok.textContent="确认删除";ok.className="danger";
+  var cancel=document.createElement("button");cancel.textContent="取消";
+  var msg=document.createElement("span");msg.className="err";
+  r2.appendChild(ok);r2.appendChild(cancel);r2.appendChild(msg);
+  wrap.appendChild(r2);
+  box.appendChild(wrap);
+  cancel.onclick=function(){box.remove()};
+  ok.onclick=function(){
+    var action="keep";
+    for(var j=0;j<rdo.length;j++)if(rdo[j].checked)action=rdo[j].value;
+    ok.disabled=true;msg.style.color="";msg.textContent="正在删…";
+    fetch("/dsh-memory/projects/delete",{method:"POST",credentials:"same-origin",
+      headers:{"content-type":"application/json","x-dsh-memory-panel":"1"},
+      body:JSON.stringify({name:name,memoryAction:action})})
+    .then(function(x){return x.json()})
+    .then(function(d){
+      if(!d.ok){ok.disabled=false;msg.textContent=d.error||"删除失败";return}
+      box.remove();loadProjects();
+      // 删完要让用户知道记忆被动了几条 —— 不然"我是不是把它全清了"这个疑问得自己去翻
+      alert("已删除项目「"+name+"」。记忆处理："+
+        (action==="keep"?"原样留着":action==="global"?"改成全局 "+d.memoriesTouched+" 条":"标成完结留档 "+d.memoriesTouched+" 条")+
+        "。正文已留底为 .deleted。");
+    }).catch(function(err){ok.disabled=false;msg.textContent="删除失败："+err.message});
+  };
+}
+
+// 合并：把当前项目并进另一个 —— 比「删了重建」安全（记忆归属不丢），但**不可逆**：
+// 原项目从清单消失，正文只留底成 .merged。所以对话框要把「并进哪个」和「正文怎么办」
+// 都摆出来，让人看清再点。
+function openMergeProject(name){
+  var box=document.getElementById("pedit");
+  if(!box){box=document.createElement("div");box.id="pedit";
+    var host=document.getElementById("proj");
+    host.parentNode.insertBefore(box,host);}
+  box.innerHTML=""; setTimeout(function(){try{box.scrollIntoView({block:"start",behavior:"smooth"})}catch(e){}},60);
+  var wrap=document.createElement("div");wrap.className="ed";
+  var head=document.createElement("div");head.className="edh";
+  head.textContent="合并：「"+name+"」并进另一个项目";
+  var tip=document.createElement("div");tip.className="muted";
+  tip.textContent="合并后「"+name+"」会从清单里消失；它的记忆归属改成目标项目（不是删掉），关键词和父/关联关系一并并过去，正文文件留底成 .merged。";
+  wrap.appendChild(head);wrap.appendChild(tip);
+  // 目标项目：input + datalist（面板不用原生 select，暗色下样式压不住）
+  var r1=document.createElement("div");r1.className="edrow";
+  var l1=document.createElement("label");l1.textContent="并进";
+  var i1=document.createElement("input");i1.id="mg-to";i1.placeholder="目标项目名（要完全一致）";
+  var dl=document.createElement("datalist");dl.id="mg-list";
+  for(var i=0;i<PROJNAMES.length;i++){
+    if(PROJNAMES[i]===name)continue;
+    var op=document.createElement("option");op.value=PROJNAMES[i];dl.appendChild(op);
+  }
+  i1.setAttribute("list","mg-list");
+  r1.appendChild(l1);r1.appendChild(i1);r1.appendChild(dl);
+  wrap.appendChild(r1);
+  // 正文怎么办
+  var r2=document.createElement("div");r2.className="edrow";
+  var l2=document.createElement("label");l2.textContent="正文";
+  r2.appendChild(l2);
+  var opts=[["append","追加到目标项目后面（默认）"],["keep","只留底，不追加"]];
+  var rdo=[];
+  for(var j=0;j<opts.length;j++){
+    var line=document.createElement("label");
+    line.style.cursor="pointer";line.style.marginRight="14px";line.style.minWidth="0";
+    var rd=document.createElement("input");rd.type="radio";rd.name="mg-body";rd.value=opts[j][0];
+    if(j===0)rd.checked=true;
+    var t2=document.createElement("span");t2.textContent=opts[j][1];
+    line.appendChild(rd);line.appendChild(t2);
+    r2.appendChild(line);rdo.push(rd);
+  }
+  wrap.appendChild(r2);
+  var hint=document.createElement("div");hint.className="muted";
+  hint.textContent="两个项目的正文常常是不同角度写的（一个写「现在有什么功能」，一个写「踩过哪些坑」），硬拼会变成两套打架的规范 —— 拿不准就选「只留底」，之后手动挑。";
+  wrap.appendChild(hint);
+  var r3=document.createElement("div");r3.className="edrow";
+  var ok=document.createElement("button");ok.textContent="确认合并";ok.className="danger";
+  var cancel=document.createElement("button");cancel.textContent="取消";
+  var msg=document.createElement("span");msg.className="err";
+  r3.appendChild(ok);r3.appendChild(cancel);r3.appendChild(msg);
+  wrap.appendChild(r3);
+  box.appendChild(wrap);
+  i1.focus();
+  cancel.onclick=function(){box.remove()};
+  ok.onclick=function(){
+    var to=i1.value.trim();
+    if(!to){msg.textContent="要填目标项目";return}
+    if(to===name){msg.textContent="不能并进自己";return}
+    var body="append";
+    for(var k=0;k<rdo.length;k++)if(rdo[k].checked)body=rdo[k].value;
+    ok.disabled=true;msg.style.color="";msg.textContent="正在合并…";
+    fetch("/dsh-memory/projects/merge",{method:"POST",credentials:"same-origin",
+      headers:{"content-type":"application/json","x-dsh-memory-panel":"1"},
+      body:JSON.stringify({from:name,to:to,body:body})})
+    .then(function(x){return x.json()})
+    .then(function(d){
+      if(!d.ok){ok.disabled=false;msg.textContent=d.error||"合并失败";return}
+      box.remove();loadProjects();
+      var t="已把「"+name+"」并进「"+to+"」。记忆归属改了 "+d.memoriesTouched+" 条。";
+      if(d.warn)t+="\n⚠️ "+d.warn;
+      alert(t);
+    }).catch(function(err){ok.disabled=false;msg.textContent="合并失败："+err.message});
+  };
+}
+
+$("#addbtn").onclick=function(){openEditor(null)};
+// 2026-12-15（审计）：这里原来有一段「面板内压缩按钮」代码（#cmpbtn），但面板里
+// 根本没有这个元素（冲水键 0.7.10 起就在会话标题栏，由 client.js 的 CompactButton 提供）——
+// 死代码，而且没带面板头、401 时还谎报「已发起」。删掉。
+
+
+load();loadProjects();search();
+setTimeout(function(){try{syncTheme()}catch(e){}try{syncBackdrop()}catch(e){}},60);
+// 🕒 倒计时会随对话轮次往前走，所以面板开着时隔一会儿静默刷一次项目区，
+//    不用用户手动点。两条保护：
+//      ① 页面在后台（切走了）就不刷，省得白耗；
+//      ② 有任何编辑器开着就不刷 —— 项目正文编辑器(#pedit) / 条目编辑器(#editor)，
+//         否则刷新会把人家正在输入的东西冲掉。
+setInterval(function(){
+  try{
+    if(document.hidden)return;
+    // 🛑 门禁判的是「里面还有没有正在编的东西」，不是「元素在不在」。
+    //    #pedit 只在第一次创建，取消/保存时原来只清 innerHTML、元素永远留在文档里
+    //    ⇒ 只要点过一次「＋新建」或某个项目的「改」（哪怕马上取消），
+    //    这个 return 就永远命中，轮询彻底死掉：倒计时、已注入过、锁定状态全部冻结。
+    var pdBox=document.getElementById("pedit");
+    if(pdBox&&pdBox.innerHTML)return;
+    var ed=document.getElementById("editor");
+    if(ed&&ed.innerHTML)return;
+    loadProjects();
+  }catch(e){}
+},8000);
+</script></body></html>
