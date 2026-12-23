@@ -30,6 +30,7 @@ CJK bigram 切分 + BM25 打分，额外叠一层拼音和首字母：
 只用 Node 自带的 `node:sqlite`（**Node 23.4 起免标志位**；DSH 自带的运行时是 Node 24，
 装进 DSH 直接可用）。仓库里的拼音库是**可选增强**，删掉插件照样跑，
 只失去同音错字和首字母缩写这两层容错，字面检索不受影响。
+向量检索 / reranker 同样是可选的（需要另装 `@huggingface/transformers` + 模型文件），没装就退回纯关键词检索。
 
 ## 四层结构
 
@@ -83,6 +84,7 @@ CJK bigram 切分 + BM25 打分，额外叠一层拼音和首字母：
 | **`memory_conflict`** | **冲突治理**：找「同一个位置填了不同值」的说法，给留新 / 留旧 / 都留三种处理 |
 | `memory_recent` | 最近写入 / 更新了哪些 |
 | `memory_dream` | 最近 N 天有改动的条目，用来判断哪些该合并（只报告，不改数据） |
+| **`memory_annotate`** | **用后评价**：给一条记忆（主要是 `detail/reference` 参考资料）打勾 `ok` / 打叉 `bad` + 场景批注；一条可以有多条。批注单独存表、不改原文；检索按验证状态加权（ok 恢复满权 / bad 更低 / 未标 0.8） |
 | **`memory_timeline`** | **看一条记忆被改过几次、每次改了什么**；支持**还原到某一版**（还原本身也可撤销） |
 | **`memory_health`** | **库体检**：没关键词 / 超长 / 沉底 / 归属异常 / 项目名重复。每类都附「具体怎么修」。传 `fix: true` 会顺手修两类**无损**问题（项目名去首尾空格、空归属改「全局」），其余只报告不动手 |
 | **`memory_export`** | **导成 Markdown 文件**，可读、能进 git、能给别的 AI 用 |
@@ -436,6 +438,14 @@ DSH 拒绝**同名工具**注册，而且失败是**静默**的 —— 表现是
 | `autoCapture` | `false` | 自动捕获「明确偏好/规矩」为记忆（默认关，交给模型自己判断） |
 | `autoCaptureEveryTurns` / `autoCaptureMaxPerSession` | 见代码 | 自动捕获的节流 |
 | `vector` | 见代码 | 向量检索相关开关 |
+| `reranker` | `false` | 本地 cross-encoder 重排（需可选依赖 `@huggingface/transformers` + 模型） |
+| `rerankTopK` | `12` | reranker 对前多少条候选重排 |
+| `rerankerModelDir` | `<插件>/models/bge-reranker-base` | reranker 模型目录（也可用环境变量 `DSH_RERANKER_DIR`） |
+| `referenceWeight` | `0.8` | reference 未标验证状态的检索权重 |
+| `supersededWeight` | `0.45` | 被取代（`superseded_by` 非空）旧条目的权重 |
+| `abstainVecMin` / `abstainLiteralMin` | `0.5` / `0.2` | 「⚠️ 可能不相关」提示阈值（向量最高余弦 / 字面覆盖率） |
+| `timeHints` | `true` | query 里的「昨天 / 上周 / 最近3天」等时间词自动按事件时间筛 |
+| `referenceHintTopK` | `1` | 每轮自动命中时附带的 reference 线索条数（0 关） |
 | `domainDownweight` | `false` | 命中后按「这一轮在干什么」降权（默认关：判错时会把该出现的记忆压下去） |
 | `projectDownweight` | 见 `cordis.patch.yml` | 命中按**项目**降权：其他项目的条目压到这个倍数 |
 | `coreTool` | `false` | 是否注册 `memory_core`（需先禁用 `dsh-core-memory`） |
@@ -465,6 +475,29 @@ DSH 拒绝**同名工具**注册，而且失败是**静默**的 —— 表现是
    原话要留就单独存一条 `branch` + `category: quote`。
 
 ## 更新日志
+
+### 1.1.0（2026-12-23）
+
+**检索增强 + 用后批注 + 本地重排**
+
+- schema v6 → v9：四层新增 `origin`（web / self / tested）与 `superseded_by`；
+  新表 `memory_links`（相关链接）、`memory_annotations`（用后批注）。老库自动补列 / 补表，不动旧数据。
+- 新工具 **`memory_annotate`**：给记忆（主要是 `detail/reference`）打勾 `ok` / 打叉 `bad` + 场景 + 依据；
+  一条可以有多条批注、单独存表不改原文。检索按验证状态加权：ok-only ×1.0 / bad-only ×0.55 / 混合 ×0.8 / 未标 ×0.8。
+- 旧事实失效：`memory_update` 可设 `superseded_by=<新 id>` → 旧条降权 ×0.45 并标注「⚠️ 已被取代」，仍能搜到（不隐藏、不删）。
+- **相关链接**：`memory_remember` 写入时自动把最相近（Jaccard 0.3~0.65）的 top3 连上；`memory_update links [...]` 全量设置；
+  `memory_read` / `memory_search` 展示双向相关链接。
+- **检索降噪**：`memory_search` 对明显对不上的查询给「⚠️ 可能不相关」提示（向量 top1 余弦 <0.5 或字面覆盖 <0.2；只提示、不删条、不改排序）；
+  `factConflicts` 加同话题 Jaccard 门槛（0.26），百分比按指标词分桶（「命中率 85% ↔ 命中率 92%」才算冲突）。
+- **time-aware 查询**：query 里出现「昨天 / 上周 / 最近3天 / 上个月」等时间词时自动按事件时间筛（显式 since / until / days 不自动）。
+- **本地 reranker（可选，默认关）**：`lib/rerank.js` + `bge-reranker-base` + `rerankTopK`（默认 12）。
+  可选依赖 / 模型缺失时静默退回原排序。
+- **功能开关**：`<数据目录>/features.json` + 插件设置页卡片（12 个模块 / 24 个工具可单独开关，立即生效、不用重启）。
+- **contextual 索引前缀**：BM25 的索引文本前加「层级 分类 项目」前缀；缩写通道与字面判据用不带前缀的 `rawDocText`。
+- **性能**：BM25 每文档 token 统计缓存 + 只统计 query 词；向量缓存改为逐条指纹池（只重编新增 / 变更条目），编码线程上限 8。
+- **每轮自动命中**：把助手最近一条正文也纳入提词（与用户词同权）；新增 reference 线索通道（`referenceHintTopK`）。
+- reference 的 `importance` 封顶 2（remember / update / 面板都封）；`memory_dream({tidy:true})` 只读整理建议。
+- 修：用户状态切回「正常」/ 未设置后不再静默 —— normal 也注入一行，每轮第一步必注、状态变了才补一行。
 
 ### 1.0.0（2026-12-15）
 
@@ -827,6 +860,13 @@ markdown 把那些 `-` 项当成了上一段的一部分 —— 渲染出来是�
 
 默认关，因为它要额外装 `@huggingface/transformers` 和一个中文小模型（约 92MB）。
 依赖或模型不在时**静默退回纯关键词检索**，不影响基本功能。用之前先确认你愿意承担这份体积。
+
+**可选的重排 reranker（默认关）**
+
+开了向量或纯关键词都会接这一步：cross-encoder 模型 `bge-reranker-base`（ONNX q8，约 279MB）
+对检索结果前 `rerankTopK`（默认 12）条成对（query × 候选）打分重排。
+同样需要 `@huggingface/transformers`；模型放 `<插件>/models/bge-reranker-base`（或用 `rerankerModelDir` / `DSH_RERANKER_DIR` 指定）。
+模型不在或加载失败时静默退回原排序。插件设置页的功能开关里可单独开关。
 
 **写入有了硬上限**
 
