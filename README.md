@@ -476,6 +476,20 @@ DSH 拒绝**同名工具**注册，而且失败是**静默**的 —— 表现是
 
 ## 更新日志
 
+### 1.1.2（2026-12-26）
+
+**修：同一轮不排两条催办 followup；压缩后反思权重清零**
+
+- 修：同一个 pre-step 内「压缩接棒（reanchor）/ 落档催办 / 反思催办」三条路各自调用 `agent.followup()`，
+  同一轮可能塞进两条 followup；DSH 的 next-turn 队列一次只认领 1 条，会变成连续两个独立回合撞在一起
+  （先弹「写落档」，紧接着又弹「写记忆」）。新增 `followupQueuedThisTurn`，三条路共用：谁先发谁占坑，
+  后面的让路且不消耗状态（反思权重不清零、落档催办不记账），下一轮重新判。
+- 修：两条催办都加 `compactInFlight` 检查，压缩进行中让路；`precompactNudge` 在压缩那一轮不再催。
+- 修：`isCompactionTurn` 那一轮在重置锚点的同时把 `weightSinceNudge` 清零 —— 原来只清
+  `lastTurn/lastWriteTurn`，压缩前攒的权重会留着，压完第一轮就可能立刻催写记忆。
+- 测试：新增 `test/followup-no-collision.mjs`（4 项）：同一 pre-step 同时满足落档催办 + 反思催办时只发一条
+  （落档优先）；下一轮落档不重复 → 反思补上。`context.mjs` ⑩ 与 `reflect-persist.mjs` ⑤ 的 mock 条件做了隔离。
+
 ### 1.1.1（2026-12-26）
 
 **修：反思催办的累计权重在重载后丢失**
