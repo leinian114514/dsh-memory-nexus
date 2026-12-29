@@ -476,6 +476,24 @@ DSH 拒绝**同名工具**注册，而且失败是**静默**的 —— 表现是
 
 ## 更新日志
 
+### 1.1.3（2026-12-29）
+
+**修：催办队列堆积 / 用户状态重启归正常 / 打游戏状态文案**
+
+- 修：12-26 的 `followupQueuedThisTurn` 只防同一个 pre-step；同一 turn 的后续 step 或 idle 定时器仍会再排催办
+  followup，next-turn 队列里堆成「写记忆 + 即将压缩」两条，DSH 一次只认领 1 条 → 连开两个独立回合。
+  现在以 DSH 公开的 `agent.inbox.nextTurn` 为准：发催办前队列里还有未认领的消息 → 让路且不消耗状态
+  （反思权重不清零、落档催办不记账）；pre-step 落档催办 / 反思催办 / idle 定时器催办三处都加了检查。
+- 修：压缩成功后先清掉 next-turn 里 `source.kind === 'plugin:dsh-memory'` 的旧催办（`inbox.remove(id)`，
+  用户自己排队的消息不动），再发接棒 followup；`afterCompactSucceeded` 与 pre-step 兜底接棒两处都做。
+- 修：用户状态（打游戏 / 睡觉 / 在外面）在 DSH 重启后默认回到「正常」——`user-state.json` 每次写盘带
+  `pid`，`readUserState()` 发现 `pid` 不是当前进程（或旧文件没 `pid`）时按 `normal` 返回（只读归一，不写盘）；
+  同一进程内的插件热重载保留状态。
+- 修：`gaming` 状态的提示语与 `memory_state` 工具描述写偏了——打游戏时可以正常问问题（不用攒），
+  只限制不控屏、不遮挡、不弹窗；只有「睡觉 / 在外面」才用 `queue` 攒问题。
+- 测试：新增 `test/followup-inbox-queue.mjs`（4 项）；`test/user-state-inject.mjs` 加 2 项（重启归一 / 热重载保留）
+  与 gaming 文案断言。
+
 ### 1.1.2（2026-12-26）
 
 **修：同一轮不排两条催办 followup；压缩后反思权重清零**
